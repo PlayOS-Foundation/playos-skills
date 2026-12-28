@@ -157,8 +157,8 @@ file build-desktop/bin/game     # glibc, links the SDK's raylib framework + libp
 
 The script runs CMake for you; you do not need to configure by hand. Build output stays in
 `build-device/` and `build-desktop/` — never commit them. `"$PLAYOS_SDK/scripts/validate-templates.sh"`
-builds all five canonical templates (including `raylib-game` and the richer
-`raylib-2d-starter` ES3/GL43/desktop) as an SDK
+builds all eight canonical templates (including `raylib-game`, the richer
+`raylib-2d-starter` ES3/GL43/desktop and the `cpp-game` C++17 starter) as an SDK
 sanity check.
 
 ## 5. Run and iterate
