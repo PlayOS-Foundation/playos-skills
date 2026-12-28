@@ -171,11 +171,11 @@ public symbol/signature changes without an ADR.
   > launcher), host matrix (Linux x86_64 primary, WSL2 Ubuntu x86_64 documented; native
   Windows/macOS fail with `unsupported_host`; ADR-0026); build reports include `sdk`/`lock`
   metadata.
-- **Specified / planned (future sprints):** S129 engine/language starters, S125
+- **Specified / planned (future sprints):** S129 Raylib/SDL starter expansion, S125
   power/thermal/display runtime, S124 haptics/input, S126 publisher self-service, S127 cloud
   saves, optional S130 assets/localization and S131 crash diagnostics. S128 is **done
   2026-12-28**; the next SDK sprint is **S129**, then **S125 → S124 → S126 → S127**,
-  optional **S130 → S131**: S129 engine/language starters, S125 power/thermal/display
+  optional **S130 → S131**: S129 Raylib/SDL starter expansion, S125 power/thermal/display
   runtime, S124 haptics/input, S126 publisher self-service/channels, S127 cloud saves; S130
   assets/localization, S131 crash diagnostics. See `playos-spec/src/sprints/roadmap.md` and
   `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`. Do not document or invoke unimplemented
