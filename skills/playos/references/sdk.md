@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121, 122). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
@@ -150,28 +150,36 @@ public symbol/signature changes without an ADR.
 - **Done (S95, 2026-12-28):** richer `raylib-2d-starter`, updated quickstart, cookbook/
   API-reference/porting/CI/troubleshooting docs, C++ header compile check, refreshed
   sample evidence and consolidated skill/agent-path checks.
-- **Specified / planned (future sprints):** S122 contract test kit/CI, S123 workbench,
-  S128 lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
-  runtime, S124 haptics/input, S126 publisher self-service, S127 cloud saves, optional
-  S130 assets/localization and S131 crash diagnostics. S95 is **done 2026-12-28**; the next
-  SDK sprint is **S122**, then **S123 → S128 → S129 → S125 → S124 → S126 → S127**, optional
-  **S130 → S131**: S122 game contract test kit/CI, S123 developer workbench, S128 SDK
-  lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
-  runtime, S124 haptics/input, S126 publisher self-service/channels, S127 cloud saves;
-  S130 assets/localization, S131 crash diagnostics. See
-  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
-  Do not document or invoke unimplemented behaviour as existing.
+- **Done (S122, 2026-12-28):** game contract checks — `playos check <game> --json`
+  (fixed check IDs, read-only, warnings never fail), `playos test --report` producing the
+  deterministic `playos-test-report-v1` with `static`/`build`/`host`/`device` tiers
+  (`--profile`, opt-in `--runtime`), `playos ci init` generating
+  `.github/workflows/playos-ci.yml`, and exported-SDK CI smoke in the dev/prod release
+  workflows.
+- **Specified / planned (future sprints):** S123 workbench, S128 lockfile/versioning/hosts,
+  S129 engine/language starters, S125 power/thermal/display runtime, S124 haptics/input,
+  S126 publisher self-service, S127 cloud saves, optional S130 assets/localization and
+  S131 crash diagnostics. S122 is **done 2026-12-28**; the next SDK sprint is **S123**,
+  then **S128 → S129 → S125 → S124 → S126 → S127**, optional **S130 → S131**: S123
+  developer workbench, S128 SDK lockfile/versioning/hosts, S129 engine/language starters,
+  S125 power/thermal/display runtime, S124 haptics/input, S126 publisher
+  self-service/channels, S127 cloud saves; S130 assets/localization, S131 crash
+  diagnostics. See `playos-spec/src/sprints/roadmap.md` and
+  `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`. Do not document or invoke
+  unimplemented behaviour as existing.
 
 ## 8a. Agent path and machine contract
 
-Use only commands that exist in the current SDK (S95 baseline):
+Use only commands that exist in the current SDK (S122 baseline):
 
 ```sh
 export PLAYOS_SDK="$HOME/playos/playos-tools/sdk"
 P="$PLAYOS_SDK/bin/playos"
 "$P" new raylib-2d-starter ~/playos-games/agent-demo --id com.example.agentdemo
 "$P" validate ~/playos-games/agent-demo --json
-"$P" test ~/playos-games/agent-demo --json          # validate + supported builds
+"$P" check ~/playos-games/agent-demo --json         # read-only contract checks
+"$P" test ~/playos-games/agent-demo --report report.json --json
+"$P" ci init ~/playos-games/agent-demo --json       # .github/workflows/playos-ci.yml
 "$P" pkg package ~/playos-games/agent-demo ~/agent-demo.gpk --json
 "$P" pkg verify ~/agent-demo.gpk --json
 # Device deploy/run/log require a dev image with playos-devd:
@@ -183,11 +191,15 @@ P="$PLAYOS_SDK/bin/playos"
 Machine contract: every command accepts `--json` and writes exactly one JSON object to
 stdout for success and failure (diagnostics/log tails go to stderr), with exit codes `0`
 success, `1` validation/build/runtime failure, `2` usage/unsupported, plus command-specific
-packaging codes (see `docs/sdk.md`). Existing device operations are also exposed through
-`playos-dev` MCP (`playos_dev_mcp.py`, 28 tools: doctor/status/deploy/hotswap/games/
-logs/shot/slots/input/perf/profile/bench/crash/update/etc; see `device-debug.md`). New
-project/workbench MCP wrappers, `playos check` compliance reports and lockfile commands are
-not implemented yet (specified S122/S123/S128); do not call them.
+packaging codes (see `docs/sdk.md`). `playos check` exits `1` only on error-severity check
+failures; warnings do not fail. `playos test --report` writes `playos-test-report-v1` with
+`static`/`build`/`host`/`device` tiers; device checks stay `parked` unless explicitly
+deployed/run. `playos ci init` is idempotent and refuses non-generated workflows without
+`--force`. Existing device operations are also exposed through `playos-dev` MCP
+(`playos_dev_mcp.py`, 28 tools: doctor/status/deploy/hotswap/games/logs/shot/slots/input/
+perf/profile/bench/crash/update/etc; see `device-debug.md`). New project/workbench MCP
+wrappers and lockfile commands are not implemented yet (specified S123/S128); do not call
+them.
 
 Reference docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
 `docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`. The richer template
