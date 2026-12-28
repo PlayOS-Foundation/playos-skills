@@ -20,7 +20,10 @@ passing, the SDK exported, and the consolidated `playos` skill available.
 
 Recommended: **Ubuntu 22.04/24.04 LTS x86_64**, 4+ cores, 8 GB+ RAM, ~60–100 GB free disk
 for Buildroot output/cache, internet access and a sudo-capable user. Buildroot and the SDK
-toolchain target x86_64; an x86_64 host is the tested path.
+toolchain target x86_64; an x86_64 host is the tested path. **WSL2 Ubuntu x86_64** is a
+supported workflow (use Linux `~/` paths, WSLg for desktop windows, LAN SSH to a dev Ally).
+Native Windows/macOS hosts are unsupported (`unsupported_host`; ADR-0026) — use WSL2 or a
+Linux x86_64 VM.
 
 The dependency installer lives in `playos-refdistro` and installs the compiler, CMake,
 Meson, Ninja, Buildroot host tools, QEMU/OVMF, graphics/audio development libraries and
@@ -178,6 +181,16 @@ test -x "$PLAYOS_SDK/toolchain/bin/x86_64-buildroot-linux-musl-gcc"
 `scripts/export-sdk.sh output/<target>` can be re-run whenever the image output changes.
 Generated SDK directories (`toolchain/`, `include/`, `lib/`, `desktop/`, `frameworks/`,
 `share/`, generated core `pkgconfig/*.pc`) are gitignored; never commit them.
+
+If you are not building an image, install a verified release SDK bundle instead:
+
+```sh
+export PLAYOS_SDK="$PLAYOS_WORKSPACE/playos-tools/sdk"
+"$PLAYOS_SDK/bin/playos" sdk install 0.3.52   # cache under XDG_CACHE_HOME/playos/sdk
+"$PLAYOS_SDK/bin/playos" sdk use 0.3.52
+"$PLAYOS_SDK/bin/playos" sdk list
+# PLAYOS_SDK overrides the active cache; `sdk use --unset` returns to the launcher SDK.
+```
 
 For QEMU/emulator development, `make qemu-build` (and `make qemu-run`) or
 `make emulator-build` are also available; see `build-release.md`. Building an Ally USB

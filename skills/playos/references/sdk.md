@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121–123). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121–123, 128). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
@@ -163,20 +163,27 @@ public symbol/signature changes without an ADR.
   extraction, `PLAYOS_EMULATOR_IMAGE`/`PLAYOS_REFDISTRO`/cache emulator resolution,
   refdistro `export-emulator-bundle.sh`, and MCP parity (`dev_select` + shared
   `ok`/`command` shapes, 29 tools; existing 28 preserved).
-- **Specified / planned (future sprints):** S128 lockfile/versioning/hosts,
-  S129 engine/language starters, S125 power/thermal/display runtime, S124 haptics/input,
-  S126 publisher self-service, S127 cloud saves, optional S130 assets/localization and
-  S131 crash diagnostics. S123 is **done 2026-12-28**; the next SDK sprint is **S128**,
-  then **S129 → S125 → S124 → S126 → S127**, optional **S130 → S131**: S128 SDK
-  lockfile/versioning/hosts, S129 engine/language starters, S125
-  power/thermal/display runtime, S124 haptics/input, S126 publisher self-service/channels,
-  S127 cloud saves; S130 assets/localization, S131 crash diagnostics. See
-  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
-  Do not document or invoke unimplemented behaviour as existing.
+- **Done (S128, 2026-12-28):** project lockfile `playos.lock.json` v1 (schema pinned,
+  `playos new` + `playos lock update`, canonical manifest digest, compatibility codes in
+  validate/build/test/doctor `--project`), verified SDK manager (`playos sdk
+  install/use/update/list`, cache under `XDG_CACHE_HOME/playos/sdk` or `~/.cache/playos/sdk`,
+  checksum/safe-extraction/manifest+checksum checks, active resolution `PLAYOS_SDK` > cache
+  > launcher), host matrix (Linux x86_64 primary, WSL2 Ubuntu x86_64 documented; native
+  Windows/macOS fail with `unsupported_host`; ADR-0026); build reports include `sdk`/`lock`
+  metadata.
+- **Specified / planned (future sprints):** S129 engine/language starters, S125
+  power/thermal/display runtime, S124 haptics/input, S126 publisher self-service, S127 cloud
+  saves, optional S130 assets/localization and S131 crash diagnostics. S128 is **done
+  2026-12-28**; the next SDK sprint is **S129**, then **S125 → S124 → S126 → S127**,
+  optional **S130 → S131**: S129 engine/language starters, S125 power/thermal/display
+  runtime, S124 haptics/input, S126 publisher self-service/channels, S127 cloud saves; S130
+  assets/localization, S131 crash diagnostics. See `playos-spec/src/sprints/roadmap.md` and
+  `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`. Do not document or invoke unimplemented
+  behaviour as existing.
 
 ## 8a. Agent path and machine contract
 
-Use only commands that exist in the current SDK (S123 baseline):
+Use only commands that exist in the current SDK (S128 baseline):
 
 ```sh
 export PLAYOS_SDK="$HOME/playos/playos-tools/sdk"
@@ -186,6 +193,7 @@ P="$PLAYOS_SDK/bin/playos"
 "$P" check ~/playos-games/agent-demo --json         # read-only contract checks
 "$P" test ~/playos-games/agent-demo --report report.json --json
 "$P" ci init ~/playos-games/agent-demo --json       # .github/workflows/playos-ci.yml
+"$P" lock update ~/playos-games/agent-demo --json
 "$P" dev ~/playos-games/agent-demo --profile desktop --once --json
 "$P" pkg package ~/playos-games/agent-demo ~/agent-demo.gpk --json
 "$P" pkg verify ~/agent-demo.gpk --json
@@ -198,6 +206,10 @@ P="$PLAYOS_SDK/bin/playos"
 "$P" bench --host <ally-ip> --duration-ms 2000 --target shell --json
 "$P" crash --host <ally-ip> --lines 200 --json
 "$P" sdk fetch-emulator <archive-url|path> --sha256 <64-hex> --json
+"$P" sdk install 0.3.52 --json          # verify/cache from dev-latest + .sha256
+"$P" sdk use 0.3.52 --json              # PLAYOS_SDK still overrides
+"$P" sdk list --json
+"$P" doctor --project ~/playos-games/agent-demo --json
 ```
 
 Machine contract: every command accepts `--json` and writes exactly one JSON object to
@@ -209,10 +221,12 @@ failures; warnings do not fail. `playos test --report` writes `playos-test-repor
 deployed/run. `playos ci init` is idempotent and refuses non-generated workflows without
 `--force`. `playos dev` is long-running: human progress goes to stderr and `--json` emits
 one final object at exit; profile/bench/crash add `ok`/`command` to the verbatim devd
-result and require the matching capability. Device operations are also exposed through
-`playos-dev` MCP (`playos_dev_mcp.py`, 29 tools: doctor/status/select/deploy/hotswap/
-games/logs/shot/slots/input/perf/profile/bench/crash/update/etc; see `device-debug.md`).
-Lockfile/SDK-manager commands are not implemented yet (specified S128); do not call them.
+result and require the matching capability. `playos.lock.json` mismatches fail with
+structured `lock_*` codes (`lock_missing` is only a legacy warning); `playos lock update`
+is explicit. Hosts: Linux x86_64 and WSL2 Ubuntu x86_64; native Windows/macOS fail with
+`unsupported_host` (ADR-0026). Device operations are also exposed through `playos-dev` MCP
+(`playos_dev_mcp.py`, 29 tools: doctor/status/select/deploy/hotswap/games/logs/shot/slots/
+input/perf/profile/bench/crash/update/etc; see `device-debug.md`).
 
 Reference docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
 `docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`. The richer template
