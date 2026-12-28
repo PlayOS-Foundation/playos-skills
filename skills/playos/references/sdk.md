@@ -11,7 +11,7 @@ Read them for details; this reference is the SDK routing layer.
 
 | You need | Use | Template | Skill / doc |
 |---|---|---|---|
-| A 2D/3D game with raylib 6.0 (ES3 default; GL43 optional) | the [Raylib reference](raylib.md) | `templates/raylib-game` | [Raylib reference](raylib.md) |
+| A 2D/3D game with raylib 6.0 (ES3 default; GL43 optional) | the [Raylib reference](raylib.md) | `templates/raylib-2d-starter` (richer) or `templates/raylib-game` (minimal) | [Raylib reference](raylib.md), `docs/cookbook.md` |
 | An SDL3 `gl33` port (e.g. Taisei-style) | SDL3 framework + `playos_sdl` bridge + Meson | `templates/sdl3-game` | [`docs/sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md) |
 | Direct EGL/GLES3 or desktop GL 4.6 | Platform Core only | `templates/gl-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
 | Direct Vulkan 1.3+ | Platform Core + host SPIR-V | `templates/vulkan-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
@@ -64,13 +64,15 @@ Device builds isolate `pkg-config` (`PKG_CONFIG_LIBDIR=$SDK/pkgconfig`, framewor
 
 ## 4. Templates, validation and smoke
 
-Four canonical templates in `playos-tools/templates/`: `gl-wsi`, `raylib-game`,
-`sdl3-game` (Meson, no `CMakeLists.txt`), `vulkan-wsi`. Copy one as a project start; do not
-keep divergent copies.
+Five canonical templates in `playos-tools/templates/`: `gl-wsi`, `raylib-game`,
+`raylib-2d-starter` (richer lifecycle/input/saves/audio/assets/perf starter), `sdl3-game`
+(Meson, no `CMakeLists.txt`), `vulkan-wsi`. Copy one as a project start; do not keep
+divergent copies. Docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
+`docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`.
 
 ```sh
 python3 "$PLAYOS_SDK/scripts/validate-manifest.py" <manifest.json> [game-root]
-"$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all four templates
+"$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all five templates
 "$PLAYOS_SDK/scripts/smoke.sh"                # full exported-SDK smoke
 "$PLAYOS_SDK/scripts/test-playos-sdl.sh"      # playos_sdl host logic tests
 ```
@@ -128,7 +130,7 @@ public symbol/signature changes without an ADR.
 
 - **Implemented (S90–S94):** layered SDK export, three profiles, CMake/Meson device
   builds, raylib ES3/GL43, SDL3 framework + closure + `playos_sdl`, cloud API/manifest
-  validation, four templates, Taisei port (`playos-tools/ports/taisei`), docs/skills truth
+  validation, five templates, Taisei port (`playos-tools/ports/taisei`), docs/skills truth
   check + CI; unified `playos` CLI (`templates/new/validate/build/run/deploy/logs/test/
   doctor/sdk info`, `--json` + exit codes); standalone versioned SDK bundle +
   manifest/checksums; deterministic `.gpk` packaging/signing/store tooling; dev device
@@ -145,9 +147,13 @@ public symbol/signature changes without an ADR.
 - **Done (S121, 2026-12-28):** Store catalog icons — worker bounded icon cache,
   `playos_store_icon_path()` (libplayos 0.9.0), Store list/detail icons with fallback,
   `sdk-reference` 1.0.1 icon; Ally 0.3.50 E2E offline/reboot/fallback verified.
-- **Specified / planned:** Sprint 95 deeper cookbook/API/agent content and richer
-  starters (readiness-patched 2026-12-28: current 0.9.0/S90–S121 stack, consolidated
-  `playos-skills`, S122–S131 scope boundaries). After S95 the SDK developer-platform
+- **Done (S95, 2026-12-28):** richer `raylib-2d-starter`, updated quickstart, cookbook/
+  API-reference/porting/CI/troubleshooting docs, C++ header compile check, refreshed
+  sample evidence and consolidated skill/agent-path checks.
+- **Specified / planned (future sprints):** S122 contract test kit/CI, S123 workbench,
+  S128 lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
+  runtime, S124 haptics/input, S126 publisher self-service, S127 cloud saves, optional
+  S130 assets/localization and S131 crash diagnostics. After S95 the SDK developer-platform
   order is **S122 → S123 → S128 → S129 → S125 → S124 → S126 → S127**, optional
   **S130 → S131**: S122 game contract test kit/CI, S123 developer workbench, S128 SDK
   lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
@@ -155,6 +161,37 @@ public symbol/signature changes without an ADR.
   S130 assets/localization, S131 crash diagnostics. See
   `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
   Do not document or invoke unimplemented behaviour as existing.
+
+## 8a. Agent path and machine contract
+
+Use only commands that exist in the current SDK (S95 baseline):
+
+```sh
+export PLAYOS_SDK="$HOME/playos/playos-tools/sdk"
+P="$PLAYOS_SDK/bin/playos"
+"$P" new raylib-2d-starter ~/playos-games/agent-demo --id com.example.agentdemo
+"$P" validate ~/playos-games/agent-demo --json
+"$P" test ~/playos-games/agent-demo --json          # validate + supported builds
+"$P" pkg package ~/playos-games/agent-demo ~/agent-demo.gpk --json
+"$P" pkg verify ~/agent-demo.gpk --json
+# Device deploy/run/log require a dev image with playos-devd:
+"$P" deploy ~/playos-games/agent-demo --host <ally-ip> --json
+"$P" run ~/playos-games/agent-demo --profile device --host <ally-ip> --timeout 20 --json
+"$P" logs com.example.agentdemo --profile device --host <ally-ip> --json
+```
+
+Machine contract: every command accepts `--json` and writes exactly one JSON object to
+stdout for success and failure (diagnostics/log tails go to stderr), with exit codes `0`
+success, `1` validation/build/runtime failure, `2` usage/unsupported, plus command-specific
+packaging codes (see `docs/sdk.md`). Existing device operations are also exposed through
+`playos-dev` MCP (`playos_dev_mcp.py`, 28 tools: doctor/status/deploy/hotswap/games/
+logs/shot/slots/input/perf/profile/bench/crash/update/etc; see `device-debug.md`). New
+project/workbench MCP wrappers, `playos check` compliance reports and lockfile commands are
+not implemented yet (specified S122/S123/S128); do not call them.
+
+Reference docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
+`docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`. The richer template
+`templates/raylib-2d-starter` is covered by `sdk/tests/test_agent_path.py`.
 
 ## 9. Common pitfalls
 

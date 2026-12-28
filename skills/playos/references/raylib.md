@@ -6,8 +6,9 @@ Set `PROJECT` to the requested project directory. If unspecified, use a new dire
 
 This is the canonical procedure for writing a Raylib 6.0 program against the PlayOS SDK
 (current layered Sprint-57+ layout: raylib lives under `sdk/frameworks/raylib/`). The
-reference implementation is `playos-samples/sdk-reference/`; read it when you need a second
-example or the exact evidence shape for all three profiles.
+minimal reference implementation is `playos-samples/sdk-reference/`; for a richer copyable
+2D starter with lifecycle/input/atomic saves/audio/assets/perf see
+`playos-tools/templates/raylib-2d-starter/` and `playos-tools/docs/cookbook.md`.
 
 For SDL3/Meson projects, raw GL/Vulkan, cloud services (leaderboards/achievements), or the
 SDK layout/export itself, use the generic the [SDK reference](sdk.md) instead. For Ally deployment
@@ -156,7 +157,8 @@ file build-desktop/bin/game     # glibc, links the SDK's raylib framework + libp
 
 The script runs CMake for you; you do not need to configure by hand. Build output stays in
 `build-device/` and `build-desktop/` — never commit them. `"$PLAYOS_SDK/scripts/validate-templates.sh"`
-builds all four canonical templates (including `raylib-game` ES3/GL43/desktop) as an SDK
+builds all five canonical templates (including `raylib-game` and the richer
+`raylib-2d-starter` ES3/GL43/desktop) as an SDK
 sanity check.
 
 ## 5. Run and iterate
