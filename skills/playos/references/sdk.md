@@ -153,8 +153,8 @@ public symbol/signature changes without an ADR.
 - **Specified / planned (future sprints):** S122 contract test kit/CI, S123 workbench,
   S128 lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
   runtime, S124 haptics/input, S126 publisher self-service, S127 cloud saves, optional
-  S130 assets/localization and S131 crash diagnostics. After S95 the SDK developer-platform
-  order is **S122 → S123 → S128 → S129 → S125 → S124 → S126 → S127**, optional
+  S130 assets/localization and S131 crash diagnostics. S95 is **done 2026-12-28**; the next
+  SDK sprint is **S122**, then **S123 → S128 → S129 → S125 → S124 → S126 → S127**, optional
   **S130 → S131**: S122 game contract test kit/CI, S123 developer workbench, S128 SDK
   lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
   runtime, S124 haptics/input, S126 publisher self-service/channels, S127 cloud saves;
