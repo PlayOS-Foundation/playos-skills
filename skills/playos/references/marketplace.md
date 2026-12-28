@@ -112,10 +112,23 @@ chmod 755 /tmp/stage/my-game/bin/game
   --key "$PLAYOS_WORKSPACE/playos-refdistro/keys/dev/manifest-key.sec" --json
 "$P" pkg verify /tmp/my-game.gpk
 
-# 3. Publish to the hosted store (draft upload + publish unless --no-publish)
+# 3. Optional signed delta for the previous version (or let publish do it)
+"$P" pkg delta --from /tmp/my-game-1.0.0.gpk --to /tmp/my-game.gpk \
+  -o /tmp/my-game-1.0.0-to-1.0.1.gpd --json
+"$P" pkg verify-delta /tmp/my-game-1.0.0-to-1.0.1.gpd --json
+
+# 4. Publish to the hosted store (draft upload + publish unless --no-publish)
 PLAYOS_MARKETPLACE_TOKEN="$TOKEN" \
   "$P" publish --store https://store.playos.dev /tmp/my-game.gpk --json
 ```
+
+`playos publish` automatically generates and uploads signed `.gpd` deltas
+against previous published versions (`--delta-from old.gpk`, `--no-delta`,
+`--delta-key`). Deltas are listed in the separate store-signed `deltas.json`
+(`store-deltas-v1`) sibling of `catalog.json`; `catalog-v1`/GPK1 are unchanged
+and old devices keep downloading full `.gpk` packages. On-device
+`playos-store-worker update` uses a matching delta when possible and
+transparently falls back to the full `.gpk` on any base/delta failure.
 
 The result prints `app_id`, `version`, `sha256`, `size`, `status`, `catalog_url`,
 `filename` and `download_url`. A different `.gpk` for the same `(app_id, version)` returns

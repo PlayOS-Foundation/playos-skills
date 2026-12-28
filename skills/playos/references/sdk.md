@@ -190,6 +190,18 @@ public symbol/signature changes without an ADR.
   `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
   Do not document or invoke unimplemented behaviour as existing.
 
+## 7a. Delta updates (Sprint 132)
+
+- `playos pkg delta --from old.gpk --to new.gpk -o x.gpd [--key SEED]` builds a
+  deterministic signed `.gpd` (`gpd-1`) with CDC copy/insert recipes;
+  `playos pkg verify-delta x.gpd --base-dir DIR` verifies base/target.
+- `playos publish --store <url|dir> new.gpk` auto-generates/uploads deltas for
+  previous versions (`--delta-from old.gpk`, `--no-delta`, `--delta-key`);
+  catalog-v1/GPK1 are unchanged, deltas are listed in signed `deltas.json`
+  (`store-deltas-v1`) beside `catalog.json`; publish reports `deltas` /
+  `delta_skipped`. Device worker update uses delta when base matches and falls
+  back to full `.gpk` on any failure (saves/cache preserved).
+
 ## 8a. Agent path and machine contract
 
 Use only commands that exist in the current SDK (S129 baseline):
