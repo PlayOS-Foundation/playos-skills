@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119; Sprint 121 specified). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
@@ -119,7 +119,7 @@ client/API, Store screens, queue and uninstall rules.
 
 ## 7. Current stack and ABI (2026-12-28)
 
-`PLAYOS_API_VERSION 1` (minor 8), `libplayos` 0.8.0 (`libplayos.so.0`, with `playos_store.h`), raylib 6.0
+`PLAYOS_API_VERSION 1` (minor 9), `libplayos` 0.9.0 (`libplayos.so.0`, with `playos_store.h` and `playos_store_icon_path`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
 wayland-protocols 1.50, Vulkan loader 1.4.317 / RADV 1.4.363. The frozen ABI means no
 public symbol/signature changes without an ADR.
@@ -135,16 +135,18 @@ public symbol/signature changes without an ADR.
   atomic deploy/run/log loop (`playos deploy`, `playos run --profile device`, `playos logs
   --profile device`, `playos-dev games deploy` + MCP `dev_games` deploy action; dev
   images only).
-- **Implemented (S24/S117/S118/S119):** `playos-store-worker` + `libplayos-verify` +
-  `playos_store.h` 0.8.0 (source/list/refresh/install/update/uninstall/events/poll,
-  signed catalog cache, entitlements, uninstall), hosted `store.playos.dev` API/store-key
-  signed catalog + package/icon serving, CLI `playos publish --store <url> --token`,
-  real Shell Store screens/detail/sources/downloads with queue/fallback; `.gpk` packaging
-  and store tooling remain as above.
-- **Specified / planned:** Sprint 121 Store catalog icons + worker icon cache + shell real
-  icons (specified, not implemented — current Store rows use the generic Lucide icon);
-  Sprint 95 deeper cookbook/API/agent content and richer starters. Do not document or
-  invoke unimplemented behaviour as existing.
+- **Implemented (S24/S117/S118/S119/S121):** `playos-store-worker` + `libplayos-verify` +
+  `playos_store.h` 0.9.0 (source/list/refresh/install/update/uninstall/events/poll,
+  signed catalog cache, worker-cached catalog icons, entitlements, uninstall), hosted
+  `store.playos.dev` API/store-key signed catalog + package/icon serving, CLI
+  `playos publish --store <url> --token`, real Shell Store screens/detail/sources/
+  downloads with queue/fallback and real catalog icons (cached → installed Library →
+  Lucide fallback); `.gpk` packaging and store tooling remain as above.
+- **Done (S121, 2026-12-28):** Store catalog icons — worker bounded icon cache,
+  `playos_store_icon_path()` (libplayos 0.9.0), Store list/detail icons with fallback,
+  `sdk-reference` 1.0.1 icon; Ally 0.3.50 E2E offline/reboot/fallback verified.
+- **Specified / planned:** Sprint 95 deeper cookbook/API/agent content and richer
+  starters. Do not document or invoke unimplemented behaviour as existing.
 
 ## 9. Common pitfalls
 

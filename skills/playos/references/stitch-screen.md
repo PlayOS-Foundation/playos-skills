@@ -27,8 +27,9 @@ token contract before editing.
    `SCREEN_STORE`, `SCREEN_STORE_DETAIL`, `SCREEN_STORE_SOURCES`, `SCREEN_STORE_DOWNLOADS`)
    and Network/Store Downloads share the persisted queue; Cloud & Remote, standalone Wi-Fi,
    full Media and Login variants are future-only unless the request explicitly brings their
-   backend/navigation. Store package icons are S121 (catalog/API carry `icon_url`; current
-   rows use the generic Lucide tile until the worker icon cache lands).
+   backend/navigation. Store package icons are S121 (worker-cached catalog icons via
+   `playos_store_icon_path()` with installed Library → Lucide fallback; rows use the existing
+   56u tile and Store Detail the 132u tile).
 2. **Map tokens/components**: use `shell_tokens.h` / `shell_theme` (do not paste CSS px or
    Tailwind classes); `u = H / 720`; Stitch colors → `XMB_*` (`#06142E`→`XMB_BG_DEEP_*`,
    `#0B2550`→`XMB_BG_MID_*`, `#0D2448`→`XMB_GLASS_PILL_*`, `#38B6FF`→`XMB_GLOW_CYAN_*`,

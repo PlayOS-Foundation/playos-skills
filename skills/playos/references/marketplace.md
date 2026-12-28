@@ -125,20 +125,25 @@ catalog. Unpublish removes the catalog entry while retaining the stored blob.
 
 ## Device Store client and Shell UI
 
-- `$PLAYOS_WORKSPACE/playos-platform-api/include/playos/playos_store.h` (libplayos 0.8.0,
+- `$PLAYOS_WORKSPACE/playos-platform-api/include/playos/playos_store.h` (libplayos 0.9.0,
   `PLAYOS_API_VERSION 1`) exposes `playos_store_list_sources/add_source/remove_source`,
-  `playos_store_list_items`, `refresh_catalog`, `install`, `update`, `uninstall`, `poll`.
+  `playos_store_list_items`, `playos_store_icon_path`, `refresh_catalog`, `install`,
+  `update`, `uninstall`, `poll`.
   Trusted/shell only; games get `-EACCES`. Never read `/data/stores/*` or
   `/data/config/stores.json` from the shell directly — use the API.
 - `playos-store-worker` (built from `$PLAYOS_WORKSPACE/playos-marketplace/worker/`) is one
   request per process: `refresh-catalog`, `install`, `update`, `uninstall`. It owns HTTPS
   downloads, catalog signature verification (`libplayos-verify`), package verification,
   entitlement HMAC records (`/data/entitlements`), atomic `/data/games/<id>` swaps with
-  rollback, and logs `/data/log/store-worker.log` (bounded).
+  rollback, bounded catalog-icon caching on explicit `refresh-catalog`
+  (`/data/stores/<store_id>/icons/<app_id>/<version>.png`, root-only, pruned; failures
+  never fail the refresh), and logs `/data/log/store-worker.log` (bounded).
 - Verified catalog cache: `/data/stores/<store_id>/catalog.json` (root-only `0700` dir,
   file `0600`). `list_items` derives `installed`/`installed_version` from
   `/data/games/<app_id>/manifest.json` and collapses multiple catalog versions to the
   highest version per app. `-ENOENT` means no catalog cache yet (trigger refresh).
+  `playos_store_icon_path()` returns the cached icon path or `-ENOENT` without creating
+  dirs or fetching; the shell never builds `/data/stores` paths itself.
 - `playos-shell` Store screens (Sprint 119): `SCREEN_STORE` (catalog), `SCREEN_STORE_DETAIL`
   (Download & Install / Update / Play / View Downloads / Retry, Uninstall confirm),
   `SCREEN_STORE_SOURCES` (list/select+refresh/add via OSK/remove), `SCREEN_STORE_DOWNLOADS`
@@ -165,17 +170,22 @@ catalog. Unpublish removes the catalog entry while retaining the stored blob.
   confirm with **A**. Saves/cache are kept. The Library's Game Detail screen has no
   uninstall action. Store-installed updates use **A Update** in Store Detail.
 
-## Catalog icons (Sprint 121 follow-up)
+## Catalog icons (Sprint 121 implemented)
 
-Catalog items already carry `icon_url` and the marketplace serves each package's
-`assets/icon.png`; `PlayOSStoreItem.icon_url` is populated by libplayos. The shell
-currently renders a generic Lucide `package` glyph for Store rows/detail. Sprint 121
-(specified, not yet implemented in this workspace snapshot) adds the worker-managed
-bounded icon cache (`/data/stores/<store_id>/icons/<app_id>/<version>.png`), additive
-`playos_store_icon_path()` API (libplayos 0.9.0 planned), and Store icon rendering with
-cached → installed Library icon → Lucide fallback. Do not claim real Store icons exist
-until that sprint lands; ensure every package includes `manifest.icon` now so it works
-when the UI ships.
+Catalog items carry `icon_url` and the marketplace serves each package's
+`assets/icon.png`; `PlayOSStoreItem.icon_url` is populated by libplayos. The store worker
+caches validated PNG/JPEG icons (16–1024 px, ≤2 MiB, root-only atomic writes, pruned on
+refresh, failures skipped without failing the catalog) under
+`/data/stores/<store_id>/icons/<app_id>/<version>.png` on explicit `refresh-catalog`
+(install/update stay catalog-only). `playos_store_icon_path()` (libplayos 0.9.0) returns
+the cached path. Shell Store rows (56u) and Store Detail (132u) render cached Store icon →
+installed Library icon → Lucide `package`/`store` fallback, with a bounded texture cache
+invalidated on refresh/version/reset. Always include `manifest.icon` (64×64 or larger
+square PNG) in every package; `sdk-reference` 1.0.1 is the icon-complete reference. **Status/evidence (2026-12-28):**
+S121 implemented and validated on Ally dev 0.3.50 — official catalog 26/26 items carry
+`icon_url`; worker cached 23 valid icons, rejected three legacy 1×1 `s24-devtest`
+placeholders fail-open, and the shell rendered distinct list/detail icons, missing→Lucide
+and installed→Library fallbacks, plus reboot/offline persistence with no UI stalls.
 
 ## Safety and operations
 
