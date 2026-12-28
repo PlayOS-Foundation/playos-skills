@@ -6,13 +6,13 @@ procedures live in `$PLAYOS_WORKSPACE/playos-memorymap/RECIPES/` (especially 01,
 19); specs stay in `$PLAYOS_WORKSPACE/playos-spec`; device/game references are [ally-images](ally-images.md),
 [device-debug](device-debug.md), and [raylib](raylib.md).
 
-**last-verified:** 2026-12-23 (S84: Buildroot `b13b064`, kernel 7.4, Mesa 26.3.2,
-linux-firmware 20261124). Re-check commands when pins, the Makefile, scripts or workflows
-change.
+**last-verified:** 2026-12-28 (S84 stack plus current `Makefile`/scripts/workflow audit:
+Buildroot `b13b064`, kernel 7.4, Mesa 26.3.2, linux-firmware 20261124). Re-check commands
+when pins, the Makefile, scripts or workflows change.
 
 ## 0. Preflight
 
-- Disk/time: ~25–30 GB free. A first QEMU or Ally build is ~40 min; a cold full matrix is
+- Disk/time: ~60 GB free recommended (see `setup.md`). A first QEMU or Ally build is ~40 min; a cold full matrix is
   hours. Reuse `output/` and `dl/`; CI warms ccache/host caches.
 - Host deps: `bash scripts/setup-ubuntu.sh`; run `make setup` once (clones/pins Buildroot and
   components, checks deps).
@@ -22,7 +22,7 @@ change.
 - KVM: the QEMU shell E2E needs `/dev/kvm`. Grant `sudo setfacl -m u:$USER:rw /dev/kvm` (or
   add the user to group `kvm` and relogin); under TCG it hits the 1200 s timeout.
 - Device: discover the Ally, never hardcode its IP:
-  `python3 ~/playos/playos-tools/tools/playos-dev/playos_dev.py discover` (or
+  `python3 $PLAYOS_WORKSPACE/playos-tools/tools/playos-dev/playos_dev.py discover` (or
   `targets --refresh`). Read `/etc/playos/build-info` and `/EFI/playos/boot.json` before
   assuming what runs. Dev images have SSH/devd; production images have neither.
 - Safety: pushing tags/releases is outward-facing publishing; USB flashing is destructive and
@@ -140,12 +140,12 @@ claim. Intel build is `make intel-build` only; hardware boot is not claimed.
 ROG Ally (dev image, SSH/devd):
 
 ```sh
-TARGET=$(python3 ~/playos/playos-tools/tools/playos-dev/playos_dev.py discover \
+TARGET=$(python3 $PLAYOS_WORKSPACE/playos-tools/tools/playos-dev/playos_dev.py discover \
   | awk 'NR==1{print $2}' | cut -d: -f1)   # or pass the discovered host explicitly
 bash scripts/gfx-capability-check.sh --build --root --sandbox --host "$TARGET"
 ssh root@"$TARGET" 'uname -r; cat /proc/cmdline; cat /etc/playos/build-info; cat /EFI/playos/boot.json'
 ssh root@"$TARGET" 'sh -s' < scripts/boot-timeline.sh
-python3 ~/playos/playos-tools/tools/playos-dev/playos_dev.py --host "$TARGET" doctor
+python3 $PLAYOS_WORKSPACE/playos-tools/tools/playos-dev/playos_dev.py --host "$TARGET" doctor
 ls output/ally/target/usr/lib/libgallium-*.so   # Mesa version from artifact name
 ```
 
@@ -159,7 +159,7 @@ A/B update and tamper (only when authorized to update the device):
 
 ```sh
 make update-bundle VERSION=<next>
-python3 ~/playos/playos-tools/tools/playos-dev/playos_dev.py --host "$TARGET" \
+python3 $PLAYOS_WORKSPACE/playos-tools/tools/playos-dev/playos_dev.py --host "$TARGET" \
   update output/images/playos-<next>.playosb --reboot
 # read boot.json/slots; verify active slot, uname -r and build-info after boot
 ```

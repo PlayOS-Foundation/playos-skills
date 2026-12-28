@@ -28,8 +28,8 @@ end of this file.
 
 The host tooling lives in **`playos-tools/tools/playos-dev/`**:
 
-- `playos_dev.py` — CLI (doctor/status/push/hotswap/deploy/shot/logs/restart/rollback/bench/update/reboot/display/config/games (list/launch/terminate/deploy)/slots/discover/targets/crashes/perf/stream/input/seq/test). `deploy` is the shell/compositor/overlay hot-swap; `games deploy` (Sprint 94) atomically installs a staged payload directory or ustar `.tar` to `/data/games/<id>`.
-- `playos_dev_mcp.py` — stdio MCP server (23 tools)
+- `playos_dev.py` — CLI (`doctor/status/targets/push/hotswap/deploy/shot/logs/restart/display/wifi/time/config/games (list/launch/terminate/deploy)/slots/rollback/discover/crashes/perf/stream/input/seq/test/bench/profile/tune/monitor/compare/update/device-profile/mcp`). `deploy` is the shell/compositor/overlay hot-swap; `games deploy` (Sprint 94) atomically installs a staged payload directory or ustar `.tar` to `/data/games/<id>`. Orderly reboot is `playos-dev update --reboot` or the MCP `dev_reboot` tool (there is no `playos-dev reboot` CLI subcommand).
+- `playos_dev_mcp.py` — stdio MCP server (28 tools; see `TOOLS` there)
 
 Health check without the CLI:
 
@@ -103,8 +103,8 @@ python3 playos_dev.py --host $ALLY status
 
 # verified push + bind mount + shell restart (old/new PIDs returned)
 python3 playos_dev.py --host $ALLY deploy \
-  ../../$PLAYOS_WORKSPACE/playos-refdistro/output/ally/target/usr/bin/playos-shell \
-  --assets ../../$PLAYOS_WORKSPACE/playos-refdistro/output/ally/target/usr/share/playos-shell/assets
+  $PLAYOS_WORKSPACE/playos-refdistro/output/ally/target/usr/bin/playos-shell \
+  --assets $PLAYOS_WORKSPACE/playos-refdistro/output/ally/target/usr/share/playos-shell/assets
 
 # S94: atomic game deploy (payload dir or ustar tar) — or use the SDK CLI:
 #   playos deploy . --host $ALLY / playos run --profile device --host $ALLY
@@ -160,11 +160,14 @@ a reinstall, pass `--ssh-known-hosts ~/.ssh/known_hosts` (after `ssh-keygen -R <
 
 The shell accepts a dev-only start screen (`PLAYOS_DEBUG_SCREEN` env, or the first line of
 `/data/config/shell-debug-screen`). On images with UINPUT (S43+) prefer the virtual-pad
-input suite; the debug screen is the quickest way to capture a specific panel. Names:
-`users`, `home`, `settings`, `display`, `audio`, `power`, `input`, `appearance`, `network`,
-`system`, `recovery`, `installer`. `users` forces the Sprint 21 user picker; `home` jumps
-past the picker without signing in (use the normal boot + `SOUTH` for a signed-in Home with
-the user chip).
+input suite; the debug screen is the quickest way to capture a specific panel. Current names
+include `users`/`login`, `home`, `library` (`game-library`), `network`, `downloads`,
+`system`, `store`, `store-detail`, `store-sources`, `store-downloads`, `profile`, `time`,
+`account`/`identity`, `account-register`, `trophies`, `leaderboard`, `developer`,
+`settings` (tab aliases `display/audio/power/input/bluetooth/appearance`), `gallery`,
+`media`, `recovery`, `installer`, `about` and `detail`. `users` forces the Sprint 21 user
+picker; `home` jumps past the picker without signing in (use normal boot + `SOUTH` for a
+signed-in Home with the user chip).
 
 ```sh
 echo system | ssh root@$ALLY 'cat > /data/config/shell-debug-screen'
@@ -198,7 +201,8 @@ list|launch|terminate|deploy`; deploy takes a payload dir/tar and `replace_runni
 `dev_slots`,
 `dev_discover`, `dev_targets`, `dev_deploy_all`, `dev_input`, `dev_test`,
 `dev_screenshot`, `dev_logs`, `dev_restart`, `dev_rollback`, `dev_bench`,
-`dev_crashes`, `dev_perf`, `dev_stream`. Edits apply to new sessions; verify with `/mcp`.
+`dev_crashes`, `dev_perf`, `dev_stream`, `dev_profile`, `dev_monitor`, `dev_compare`.
+Edits apply to new sessions; verify with `/mcp`.
 
 Recipe 13 has the full troubleshooting list; the manual sections below remain the fallback
 when devd is absent.
@@ -213,7 +217,7 @@ ssh -o StrictHostKeyChecking=accept-new root@$ALLY \
   'uname -a; ps w | grep -E "dropbear|playos-(init|shell|compositor)" | grep -v grep'
 ```
 
-Expected: Linux `6.12.x`, Dropbear, `playos-compositor`, `playos-shell`. If port 22 is
+Expected: Linux `7.4.x`, Dropbear, `playos-compositor`, `playos-shell`. If port 22 is
 closed, the device is not the **dev** image (production has no SSH) or `playos-net` failed.
 
 ### Network findings (2026-12-04)
