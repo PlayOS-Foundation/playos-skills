@@ -146,7 +146,15 @@ public symbol/signature changes without an ADR.
   `playos_store_icon_path()` (libplayos 0.9.0), Store list/detail icons with fallback,
   `sdk-reference` 1.0.1 icon; Ally 0.3.50 E2E offline/reboot/fallback verified.
 - **Specified / planned:** Sprint 95 deeper cookbook/API/agent content and richer
-  starters. Do not document or invoke unimplemented behaviour as existing.
+  starters (readiness-patched 2026-12-28: current 0.9.0/S90–S121 stack, consolidated
+  `playos-skills`, S122–S131 scope boundaries). After S95 the SDK developer-platform
+  order is **S122 → S123 → S128 → S129 → S125 → S124 → S126 → S127**, optional
+  **S130 → S131**: S122 game contract test kit/CI, S123 developer workbench, S128 SDK
+  lockfile/versioning/hosts, S129 engine/language starters, S125 power/thermal/display
+  runtime, S124 haptics/input, S126 publisher self-service/channels, S127 cloud saves;
+  S130 assets/localization, S131 crash diagnostics. See
+  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
+  Do not document or invoke unimplemented behaviour as existing.
 
 ## 9. Common pitfalls
 
