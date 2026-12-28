@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121, 122). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121–123). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
@@ -156,21 +156,27 @@ public symbol/signature changes without an ADR.
   (`--profile`, opt-in `--runtime`), `playos ci init` generating
   `.github/workflows/playos-ci.yml`, and exported-SDK CI smoke in the dev/prod release
   workflows.
-- **Specified / planned (future sprints):** S123 workbench, S128 lockfile/versioning/hosts,
+- **Done (S123, 2026-12-28):** developer workbench — `playos dev` watch/rebuild/relaunch
+  (desktop or dev device, debounce, `--once`/`--max-builds`, final JSON), structured
+  `playos profile`/`bench`/`crash` devd wrappers (capability-gated, duration timeouts,
+  report downloads), `playos sdk fetch-emulator` verified SHA-256 archive cache + safe
+  extraction, `PLAYOS_EMULATOR_IMAGE`/`PLAYOS_REFDISTRO`/cache emulator resolution,
+  refdistro `export-emulator-bundle.sh`, and MCP parity (`dev_select` + shared
+  `ok`/`command` shapes, 29 tools; existing 28 preserved).
+- **Specified / planned (future sprints):** S128 lockfile/versioning/hosts,
   S129 engine/language starters, S125 power/thermal/display runtime, S124 haptics/input,
   S126 publisher self-service, S127 cloud saves, optional S130 assets/localization and
-  S131 crash diagnostics. S122 is **done 2026-12-28**; the next SDK sprint is **S123**,
-  then **S128 → S129 → S125 → S124 → S126 → S127**, optional **S130 → S131**: S123
-  developer workbench, S128 SDK lockfile/versioning/hosts, S129 engine/language starters,
-  S125 power/thermal/display runtime, S124 haptics/input, S126 publisher
-  self-service/channels, S127 cloud saves; S130 assets/localization, S131 crash
-  diagnostics. See `playos-spec/src/sprints/roadmap.md` and
-  `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`. Do not document or invoke
-  unimplemented behaviour as existing.
+  S131 crash diagnostics. S123 is **done 2026-12-28**; the next SDK sprint is **S128**,
+  then **S129 → S125 → S124 → S126 → S127**, optional **S130 → S131**: S128 SDK
+  lockfile/versioning/hosts, S129 engine/language starters, S125
+  power/thermal/display runtime, S124 haptics/input, S126 publisher self-service/channels,
+  S127 cloud saves; S130 assets/localization, S131 crash diagnostics. See
+  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
+  Do not document or invoke unimplemented behaviour as existing.
 
 ## 8a. Agent path and machine contract
 
-Use only commands that exist in the current SDK (S122 baseline):
+Use only commands that exist in the current SDK (S123 baseline):
 
 ```sh
 export PLAYOS_SDK="$HOME/playos/playos-tools/sdk"
@@ -180,12 +186,18 @@ P="$PLAYOS_SDK/bin/playos"
 "$P" check ~/playos-games/agent-demo --json         # read-only contract checks
 "$P" test ~/playos-games/agent-demo --report report.json --json
 "$P" ci init ~/playos-games/agent-demo --json       # .github/workflows/playos-ci.yml
+"$P" dev ~/playos-games/agent-demo --profile desktop --once --json
 "$P" pkg package ~/playos-games/agent-demo ~/agent-demo.gpk --json
 "$P" pkg verify ~/agent-demo.gpk --json
 # Device deploy/run/log require a dev image with playos-devd:
 "$P" deploy ~/playos-games/agent-demo --host <ally-ip> --json
 "$P" run ~/playos-games/agent-demo --profile device --host <ally-ip> --timeout 20 --json
 "$P" logs com.example.agentdemo --profile device --host <ally-ip> --json
+"$P" dev ~/playos-games/agent-demo --profile device --host <ally-ip> --replace-running
+"$P" profile --host <ally-ip> --seconds 10 --out report.json --json
+"$P" bench --host <ally-ip> --duration-ms 2000 --target shell --json
+"$P" crash --host <ally-ip> --lines 200 --json
+"$P" sdk fetch-emulator <archive-url|path> --sha256 <64-hex> --json
 ```
 
 Machine contract: every command accepts `--json` and writes exactly one JSON object to
@@ -195,11 +207,12 @@ packaging codes (see `docs/sdk.md`). `playos check` exits `1` only on error-seve
 failures; warnings do not fail. `playos test --report` writes `playos-test-report-v1` with
 `static`/`build`/`host`/`device` tiers; device checks stay `parked` unless explicitly
 deployed/run. `playos ci init` is idempotent and refuses non-generated workflows without
-`--force`. Existing device operations are also exposed through `playos-dev` MCP
-(`playos_dev_mcp.py`, 28 tools: doctor/status/deploy/hotswap/games/logs/shot/slots/input/
-perf/profile/bench/crash/update/etc; see `device-debug.md`). New project/workbench MCP
-wrappers and lockfile commands are not implemented yet (specified S123/S128); do not call
-them.
+`--force`. `playos dev` is long-running: human progress goes to stderr and `--json` emits
+one final object at exit; profile/bench/crash add `ok`/`command` to the verbatim devd
+result and require the matching capability. Device operations are also exposed through
+`playos-dev` MCP (`playos_dev_mcp.py`, 29 tools: doctor/status/select/deploy/hotswap/
+games/logs/shot/slots/input/perf/profile/bench/crash/update/etc; see `device-debug.md`).
+Lockfile/SDK-manager commands are not implemented yet (specified S128); do not call them.
 
 Reference docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
 `docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`. The richer template

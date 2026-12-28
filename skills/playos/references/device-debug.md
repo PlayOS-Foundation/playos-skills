@@ -29,7 +29,7 @@ end of this file.
 The host tooling lives in **`playos-tools/tools/playos-dev/`**:
 
 - `playos_dev.py` — CLI (`doctor/status/targets/push/hotswap/deploy/shot/logs/restart/display/wifi/time/config/games (list/launch/terminate/deploy)/slots/rollback/discover/crashes/perf/stream/input/seq/test/bench/profile/tune/monitor/compare/update/device-profile/mcp`). `deploy` is the shell/compositor/overlay hot-swap; `games deploy` (Sprint 94) atomically installs a staged payload directory or ustar `.tar` to `/data/games/<id>`. Orderly reboot is `playos-dev update --reboot` or the MCP `dev_reboot` tool (there is no `playos-dev reboot` CLI subcommand).
-- `playos_dev_mcp.py` — stdio MCP server (28 tools; see `TOOLS` there)
+- `playos_dev_mcp.py` — stdio MCP server (29 tools; see `TOOLS` there). `dev_select` sets an in-process target for subsequent calls; profile/bench/crash return the same additive `ok`/`command` fields as the SDK CLI.
 
 Health check without the CLI:
 
@@ -195,14 +195,16 @@ Register the stdio server once (user-level config):
 }
 ```
 
-The tools are `mcp__playos-ally__dev_doctor`, `dev_status`, `dev_deploy`, `dev_hotswap`,
+The tools are `mcp__playos-ally__dev_doctor`, `dev_status`, `dev_select`, `dev_deploy`, `dev_hotswap`,
 `dev_update`, `dev_reboot`, `dev_display`, `dev_config`, `dev_games` (`action:
 list|launch|terminate|deploy`; deploy takes a payload dir/tar and `replace_running`),
 `dev_slots`,
 `dev_discover`, `dev_targets`, `dev_deploy_all`, `dev_input`, `dev_test`,
 `dev_screenshot`, `dev_logs`, `dev_restart`, `dev_rollback`, `dev_bench`,
-`dev_crashes`, `dev_perf`, `dev_stream`, `dev_profile`, `dev_monitor`, `dev_compare`.
-Edits apply to new sessions; verify with `/mcp`.
+`dev_crashes` (optional `lines`), `dev_perf`, `dev_stream`, `dev_profile`, `dev_monitor`,
+`dev_compare`. The SDK CLI has matching workbench commands (`playos dev`, `playos
+profile`, `playos bench`, `playos crash`) over the same devd operations. Edits apply to new
+sessions; verify with `/mcp`.
 
 Recipe 13 has the full troubleshooting list; the manual sections below remain the fallback
 when devd is absent.
