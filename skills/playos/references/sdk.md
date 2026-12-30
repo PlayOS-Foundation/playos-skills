@@ -126,9 +126,9 @@ See the dedicated [Marketplace and PlayOS Store reference](marketplace.md) for h
 endpoints, publisher auth/roles, CLI packaging/publishing, icon handling, the on-device store
 client/API, Store screens, queue and uninstall rules.
 
-## 7. Current stack and ABI (2026-12-28)
+## 7. Current stack and ABI (2026-12-30)
 
-`PLAYOS_API_VERSION 1` (minor 10), `libplayos` 0.10.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
+`PLAYOS_API_VERSION 1` (minor 11), `libplayos` 0.11.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
 wayland-protocols 1.50, Vulkan loader 1.4.317 / RADV 1.4.363. The frozen ABI means no
 public symbol/signature changes without an ADR.
@@ -188,13 +188,21 @@ public symbol/signature changes without an ADR.
   `playos_power_get_quality_recommendation()`; `sdk-reference` 1.0.3 polls at ≤1 Hz
   (cached display info, 500/1000/2000 particles, refresh-aware frame cap) and logged
   BALANCED→HIGH→LOW→BALANCED on the Ally across profile transitions; no new `playos_perf.h`.
+- **Done (S124, 2026-12-30):** controller identity/hotplug/haptics — `libplayos` 0.11.0
+  / `PLAYOS_API_VERSION_MINOR 11` adds `PlayOSControllerInfo`, five additive input
+  functions (haptics support, bounded `set_rumble`/`stop_rumble` 1–5000 ms, hotplug
+  `controller_generation`, `get_controller_info`), an `O_RDWR` haptic handle plus
+  Landlock `/dev/input` read-write in `playos-init`, 18 device capabilities
+  (`input.haptics`/`input.hotplug`/`input.gyro`), and `controller-visualizer` 1.0.2.
+  Raylib `SetGamepadVibration()` is a no-op and `playos_sdl` has no rumble callback —
+  call the libplayos haptics API directly.
 - **Done (S126, 2026-12-30):** publisher self-service and release channels — publisher
   applications/approval in `accountd` + BFF `/publisher`, `playos-cli` device-grant
   client, `playos auth login|status|logout`, `playos publish --channel/--release-notes-file/
   --category`, dev/beta/prod channels + metadata/audit, prod-only official catalog.
-- **Specified / planned (future sprints):** S124 haptics/input, S127 cloud saves,
-  optional S130 assets/localization and S131 crash diagnostics. The next SDK sprint is
-  **S124 → S127**, optional **S130 → S131**. See `playos-spec/src/sprints/roadmap.md`
+- **Specified / planned (future sprints):** S127 cloud saves, optional S130
+  assets/localization and S131 crash diagnostics. The next SDK sprint is **S127**,
+  optional **S130 → S131**. See `playos-spec/src/sprints/roadmap.md`
   and `Sprint-95.md`/`Sprint-122.md`–`Sprint-132.md`. Do not document or invoke
   unimplemented behaviour as existing.
 

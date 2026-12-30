@@ -125,7 +125,8 @@ The template already does all of this. Keep them when you replace its body.
    `LL_GAME_RO`). Writable paths are the per-game `saves/` and `cache/` returned by
    `playos_storage_get_saves_path()` / `_get_cache_path()`, plus `/tmp`.
 6. **Assets must live inside the game directory.** Landlock allows the game dir, the musl
-   loader/libs, `/dev/snd`, `/dev/input`, `/dev/dri`, `/dev/shm`, `/sys` and the ALSA config.
+   loader/libs, `/dev/snd`, `/dev/input` (read-write for FF_RUMBLE haptics since S124),
+   `/dev/dri`, `/dev/shm`, `/sys` and the ALSA config.
    Reading `~/...`, `/usr/share/...`, or `../` assets is denied on the device.
 7. **Use `PLAYOS_LOG_*`, not `printf`**, for anything worth keeping. Logs land in
    `/data/log/game-<id>-stderr.log`.
@@ -137,6 +138,13 @@ The template already does all of this. Keep them when you replace its body.
    the desktop profile only.
 10. **Do not open the control socket, DRM/KMS, or compositor internals.** `libplayos` plus
     raylib is the whole surface.
+11. **Haptics and hotplug go through libplayos directly.** `SetGamepadVibration()` is a
+    no-op on the PlayOS backend and the SDL virtual gamepad bridge has no rumble callback;
+    call `playos_input_haptics_supported()`, `playos_input_set_rumble()` (1–5000 ms
+    bounded pulse), `playos_input_stop_rumble()`,
+    `playos_input_get_controller_info()` and `playos_input_controller_generation()`
+    (poll ≤1 Hz; stop on BACKGROUND/SUSPEND/TERMINATE, which libplayos also does
+    automatically). See `controller-visualizer` 1.0.2.
 
 ## 4. Build
 
