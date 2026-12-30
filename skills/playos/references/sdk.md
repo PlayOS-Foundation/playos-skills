@@ -128,7 +128,7 @@ client/API, Store screens, queue and uninstall rules.
 
 ## 7. Current stack and ABI (2026-12-28)
 
-`PLAYOS_API_VERSION 1` (minor 9), `libplayos` 0.9.0 (`libplayos.so.0`, with `playos_store.h` and `playos_store_icon_path`), raylib 6.0
+`PLAYOS_API_VERSION 1` (minor 10), `libplayos` 0.10.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
 wayland-protocols 1.50, Vulkan loader 1.4.317 / RADV 1.4.363. The frozen ABI means no
 public symbol/signature changes without an ADR.
@@ -183,12 +183,20 @@ public symbol/signature changes without an ADR.
   `build-desktop.sh`, `doctor` `sdl3_desktop`, `cpp-game` C++17/Raylib template,
   `rust-game`/`zig-game` FFI templates with external cargo/zig and
   `sdk/scripts/check-ffi-starters.sh` (PARKED when toolchains absent); no engine kits.
-- **Specified / planned (future sprints):** S125 power/thermal/display runtime, S124
-  haptics/input, S126 publisher self-service, S127 cloud saves, optional S130
-  assets/localization and S131 crash diagnostics. S129 is **done 2026-12-28**; the next
-  SDK sprint is **S125 → S124 → S126 → S127**, optional **S130 → S131**. See
-  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-131.md`.
-  Do not document or invoke unimplemented behaviour as existing.
+- **Done (S125, 2026-12-30):** power/thermal/display-aware runtime — `libplayos` 0.10.0
+  / `PLAYOS_API_VERSION_MINOR 10` adds `PlayOSGameQuality` and
+  `playos_power_get_quality_recommendation()`; `sdk-reference` 1.0.3 polls at ≤1 Hz
+  (cached display info, 500/1000/2000 particles, refresh-aware frame cap) and logged
+  BALANCED→HIGH→LOW→BALANCED on the Ally across profile transitions; no new `playos_perf.h`.
+- **Done (S126, 2026-12-30):** publisher self-service and release channels — publisher
+  applications/approval in `accountd` + BFF `/publisher`, `playos-cli` device-grant
+  client, `playos auth login|status|logout`, `playos publish --channel/--release-notes-file/
+  --category`, dev/beta/prod channels + metadata/audit, prod-only official catalog.
+- **Specified / planned (future sprints):** S124 haptics/input, S127 cloud saves,
+  optional S130 assets/localization and S131 crash diagnostics. The next SDK sprint is
+  **S124 → S127**, optional **S130 → S131**. See `playos-spec/src/sprints/roadmap.md`
+  and `Sprint-95.md`/`Sprint-122.md`–`Sprint-132.md`. Do not document or invoke
+  unimplemented behaviour as existing.
 
 ## 7a. Delta updates (Sprint 132)
 
