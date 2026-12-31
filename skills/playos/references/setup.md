@@ -179,8 +179,18 @@ test -x "$PLAYOS_SDK/toolchain/bin/x86_64-buildroot-linux-musl-gcc"
 ```
 
 `scripts/export-sdk.sh output/<target>` can be re-run whenever the image output changes.
-Generated SDK directories (`toolchain/`, `include/`, `lib/`, `desktop/`, `frameworks/`,
-`share/`, generated core `pkgconfig/*.pc`) are gitignored; never commit them.
+Generated SDK directories (`toolchain/`, `include/`, `lib/`, `desktop/`, `session/`,
+`frameworks/`, `share/`, generated core `pkgconfig/*.pc`) are gitignored; never commit
+them.
+
+Desktop-hosted PlayOS session (Sprint 135): requires the host dependency stack
+`scripts/build-host-deps.sh` (`/opt/playos-deps`, wlroots 0.20 etc.) and a Wayland
+desktop (`WAYLAND_DISPLAY`) or WSL2/WSLg. `export-sdk.sh` builds `sdk/session/` when
+`/opt/playos-deps` is present or `PLAYOS_EXPORT_SESSION=1`; to build it separately run
+`playos-refdistro/scripts/build-host-session.sh` (re-run after changing compositor,
+shell, overlay, session or libplayos). Verify with
+`"$PLAYOS_SDK/bin/playos" doctor --json` (`session_runtime`, `session_display`) and a
+smoke: `"$PLAYOS_SDK/bin/playos" session <project> --launch --timeout 15 --json`.
 
 If you are not building an image, install a verified release SDK bundle instead:
 

@@ -30,7 +30,7 @@ before running any project commands.
 | Task | Read |
 |---|---|
 | Fresh Linux server / workspace bootstrap / SDK export / host-test setup | [`references/setup.md`](references/setup.md) |
-| PlayOS SDK layout, profiles, raw GL/Vulkan, SDL3/Meson, `playos_sdl`, cloud services, manifest validation | [`references/sdk.md`](references/sdk.md) |
+| PlayOS SDK layout, profiles (device/desktop/emulator/session), raw GL/Vulkan, SDL3/Meson, `playos_sdl`, cloud services, manifest validation, desktop-hosted PlayOS session (`playos session`) | [`references/sdk.md`](references/sdk.md) |
 | Add cloud features to a game: leaderboards, achievements, cloud saves, manifest definitions, provisioning, offline/online testing | [`references/cloud.md`](references/cloud.md) |
 | Build/fix a raylib game, sample or tool; assets/audio/shaders; device/desktop/emulator builds | [`references/raylib.md`](references/raylib.md) |
 | Publish a game to the PlayOS Store; `.gpk`; marketplace endpoints/roles; Store UI, queue, icons and uninstall | [`references/marketplace.md`](references/marketplace.md) |
