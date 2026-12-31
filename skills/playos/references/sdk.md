@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-28 (Sprints 90–108, 24, 117–119, 121–123, 128–129). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2026-12-31 (Sprints 90–108, 24, 117–119, 121–129, 132–136). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
@@ -17,7 +17,7 @@ Read them for details; this reference is the SDK routing layer.
 | Rust or Zig game | external Cargo/Zig toolchain + C ABI | `templates/rust-game`, `templates/zig-game` | [`docs/porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/porting.md) |
 | Direct EGL/GLES3 or desktop GL 4.6 | Platform Core only | `templates/gl-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
 | Direct Vulkan 1.3+ | Platform Core + host SPIR-V | `templates/vulkan-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
-| Leaderboards/achievements/trophies | `playos_cloud.h` + manifest defs | `playos-samples/cloud-demo` | [`docs/cloud-services.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/cloud-services.md) |
+| Leaderboards/achievements/trophies, cloud save slots, account-linked cloud calls | `playos_cloud.h` + manifest defs | `playos-samples/cloud-demo` | [cloud reference](cloud.md), [`docs/cloud-services.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/cloud-services.md) |
 | Package/sign a `.gpk` / publish to the PlayOS Store | `playos pkg`/`playos publish` + Keycloak publisher token | any project with `assets/icon.png` | [`docs/packaging.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/packaging.md), [`playos-marketplace/docs/selfhost.md`](https://github.com/PlayOS-Foundation/playos-marketplace/blob/main/docs/selfhost.md) |
 | Run on the Ally during dev | `playos-dev` / the [device-debug reference](device-debug.md) | — | [device-debug](device-debug.md) |
 | Build/flash/release an OS image | — | — | [build-release](build-release.md), [ally-images](ally-images.md) |
@@ -108,16 +108,32 @@ in `.github/workflows/sdk-verify.yml`, no exported SDK required).
   Meson (`sdl3-game` desktop uses the host SDL3 desktop framework; `doctor` reports
   `sdl3_desktop`). See `docs/sdl3-porting.md` for the full Taisei-style porting playbook.
 
-## 6. Cloud services (S112)
+## 6. Cloud services (S112, S127, S134, S136)
+
+Read the dedicated [cloud services reference](cloud.md) for the full game-developer
+guide (manifest fields, API table, JSON shapes, conflicts, provisioning, limits, testing,
+troubleshooting). Summary:
 
 - `#include <playos/playos.h>` exposes `playos_cloud.h`: `playos_leaderboard_submit/get`,
-  `playos_achievement_progress/unlock/list`.
-- Manifest `leaderboards`/`achievements` are validated by `validate-manifest.py`; local-first
-  queue lives under the game's saves at `saves/.playos/cloud/`.
+  `playos_achievement_progress/unlock/list`, `playos_cloud_supported()`, and the versioned
+  cloud-save API `playos_cloud_save_list/upload/download/delete/sync` +
+  `PLAYOS_CLOUD_SAVE_SLOT_MAX/MAX_BYTES/MAX_SLOTS/SERVICE` (libplayos 0.12.0).
+- Manifest fields (required since S136, validated by `playos validate`/`playos pkg
+  package`): leaderboards need `min`/`max`, achievements need `points`/`target`; ids are
+  slugs, ≤32 boards, ≤128 achievements. Cloud saves need no manifest field.
+- Local-first state lives under `<saves_path>/.playos/cloud/` (`leaderboards.json`,
+  `achievements.json`, `saves/{index.json,<slot>.bin,conflicts/}`). Offline/unlinked calls
+  return `0` with `"offline":true`/`"pending":true`; stale save `base_version` returns
+  `-EEXIST` and keeps the local copy.
 - Games never see tokens, credentials, `/data/config` or the cloud origin; the trusted
-  `playos-account` daemon supplies tickets/base URL. Offline/unlinked calls return `0` with
-  offline/pending flags.
-- Build the reference sample `playos-samples/cloud-demo`; full guide in
+  `playos-account` daemon supplies scoped tickets (`aud` = `leaderboards`/`achievements`/
+  `saves`) and the base URL. The profile must be linked in the shell Account screen.
+- Definitions are provisioned on the server from the **published** manifest: the operator
+  runs `playos-cloud/identity/scripts/sync-cloud-defs.sh` after publishing (or
+  `leaderboardd|achievementd import-def` for one manifest). Until imported, leaderboard/
+  achievement calls get `404 unknown_title` and fall back offline while saves work.
+- HTTP bounds are 10 s write / 10 s read; reference sample `playos-samples/cloud-demo`
+  1.0.2 exercises all calls online and offline; canonical doc
   `playos-tools/docs/cloud-services.md`.
 
 ## 6a. Marketplace and PlayOS Store
@@ -207,10 +223,19 @@ public symbol/signature changes without an ADR.
   self-hostable `saves` service (`savesd`, `/api/v1/saves/*`, Postgres `playos_saves`,
   4 MiB/slot, 32 slots, 64 MiB per account+title); `cloud-demo` 1.0.2 demonstrates the
   path. Details: `playos-tools/docs/cloud-services.md`.
-- **Specified / planned (future sprints):** optional S130 assets/localization and S131
-  crash diagnostics. See `playos-spec/src/sprints/roadmap.md`
-  and `Sprint-95.md`/`Sprint-122.md`–`Sprint-132.md`. Do not document or invoke
-  unimplemented behaviour as existing.
+- **Done (S134, 2026-12-31):** cloud-saves rollout — `savesd` live on `auth.playos.dev`,
+  libplayos 0.12.0 in `dev-v0.3.57`, local-save crash recovery (`sv_index_load`), the
+  game-sandbox Landlock `/run/resolv.conf` DNS fix (`playos-init` `f20d296`), and
+  `cloud-demo` online round-trip on the Ally (saves synced + leaderboard/achievements).
+- **Done (S136, 2026-12-31):** cloud definitions provisioning — catalog reconcile
+  `identity/scripts/sync-cloud-defs.sh`, achievement defaults (`points`→0, `target`→1 for
+  legacy manifests), SDK validator + `game-manifest-v1.json` require `leaderboards[].min`/
+  `max` and `achievements[].points`/`target`, 10 s write/read cloud timeouts; live
+  reconcile verified on the VPS.
+- **Specified / planned (future sprints):** optional S130 assets/localization, S131
+  crash diagnostics and S135 desktop-hosted session. See
+  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-136.md`.
+  Do not document or invoke unimplemented behaviour as existing.
 
 ## 7a. Delta updates (Sprint 132)
 
@@ -289,3 +314,9 @@ Reference docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md
 - `sdk/scripts/*.sh` are POSIX `#!/bin/sh`; `lib-meson-device.sh` is a sourced helper.
 - `sdk/scripts/__pycache__` / `tools/playos-dev/__pycache__` are ignored; never commit
   generated artifacts.
+- Cloud calls offline inside the sandbox used to fail DNS (`EAI_AGAIN`) because
+  `/etc/resolv.conf` symlinks to `/run/resolv.conf` outside the `/etc` Landlock rule;
+  fixed in `playos-init` `f20d296` — on older dev images expect offline saves/boards
+  despite a linked account.
+- Changing `game-manifest-v1.json` requires updating both copies *and* the
+  `SCHEMA_SHA256` pin in `sdk/py/playos_cli/manifest.py` (the SDK test asserts both).

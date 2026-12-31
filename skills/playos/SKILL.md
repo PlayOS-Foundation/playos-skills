@@ -1,7 +1,7 @@
 ---
 name: playos
-description: PlayOS workspace guide and routing for AI agents — new-server setup, SDK and game development (raylib/SDL3/raw GL/Vulkan), PlayOS Store/marketplace publishing, device debugging, shell/Stitch screens, and Buildroot image builds/releases
-whenToUse: When working on PlayOS — setting up a fresh Linux server/workspace, exporting or using the PlayOS SDK, building/debugging games or samples, publishing to the PlayOS Store/marketplace, SSH/hot-swapping/testing on a ROG Ally, changing playos-shell screens/Stitch designs, or building/validating/releasing PlayOS OS images
+description: PlayOS workspace guide and routing for AI agents — new-server setup, SDK and game development (raylib/SDL3/raw GL/Vulkan), PlayOSUniverse cloud services in games (leaderboards, achievements, cloud saves), PlayOS Store/marketplace publishing, device debugging, shell/Stitch screens, and Buildroot image builds/releases
+whenToUse: When working on PlayOS — setting up a fresh Linux server/workspace, exporting or using the PlayOS SDK, building/debugging games or samples, adding leaderboards/achievements/cloud saves or account-linked cloud calls to a game, publishing to the PlayOS Store/marketplace, SSH/hot-swapping/testing on a ROG Ally, changing playos-shell screens/Stitch designs, or building/validating/releasing PlayOS OS images
 ---
 
 # PlayOS — agent router
@@ -31,6 +31,7 @@ before running any project commands.
 |---|---|
 | Fresh Linux server / workspace bootstrap / SDK export / host-test setup | [`references/setup.md`](references/setup.md) |
 | PlayOS SDK layout, profiles, raw GL/Vulkan, SDL3/Meson, `playos_sdl`, cloud services, manifest validation | [`references/sdk.md`](references/sdk.md) |
+| Add cloud features to a game: leaderboards, achievements, cloud saves, manifest definitions, provisioning, offline/online testing | [`references/cloud.md`](references/cloud.md) |
 | Build/fix a raylib game, sample or tool; assets/audio/shaders; device/desktop/emulator builds | [`references/raylib.md`](references/raylib.md) |
 | Publish a game to the PlayOS Store; `.gpk`; marketplace endpoints/roles; Store UI, queue, icons and uninstall | [`references/marketplace.md`](references/marketplace.md) |
 | Build/validate/pin/release OS images; Buildroot, kernel, QEMU, Ally image targets, `versions.lock` | [`references/build-release.md`](references/build-release.md) |

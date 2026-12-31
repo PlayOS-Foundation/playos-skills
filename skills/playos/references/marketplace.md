@@ -1,9 +1,12 @@
 # Marketplace and PlayOS Store
 
 The PlayOS Store is **API-first**: `https://store.playos.dev` serves the signed catalog,
-package downloads, icons and publisher APIs. There is currently **no web storefront** and
-no web publisher portal — players browse/download from `playos-shell` on the device, and
-publishers use the CLI (`playos publish`) or the HTTP API directly.
+package downloads, icons and publisher APIs. Players can browse/download from `playos-shell`
+on the device **or** from the PlayOS-themed web storefront at `https://store.playos.dev`
+(S133: signed-out front page, signed catalog browse, app detail and `.gpk` download; sign-in
+uses the playos.dev/PlayOSUniverse session). Publishers use the CLI (`playos publish`), the
+signed-in publisher onboarding page at `https://auth.playos.dev/publisher` (S126), or the
+HTTP API directly.
 
 Normative docs live in the workspace:
 
@@ -14,7 +17,7 @@ Normative docs live in the workspace:
 - `$PLAYOS_WORKSPACE/playos-marketplace/docs/selfhost.md` and `vps-deploy.md` — hosted
   service, publishing flow, operator setup
 - `$PLAYOS_WORKSPACE/playos-tools/docs/packaging.md` — `.gpk` format, `pkg`/`store`/`publish`
-- `$PLAYOS_WORKSPACE/playos-spec/src/sprints/Sprint-{24,117,118,119,121}.md` — delivery
+- `$PLAYOS_WORKSPACE/playos-spec/src/sprints/Sprint-{24,117,118,119,121,126,132,133}.md` — delivery
   history and current follow-up
 
 ## Hosted endpoints
@@ -29,6 +32,13 @@ Normative docs live in the workspace:
 | `POST /api/v1/marketplace/packages` | publisher upload (multipart `.gpk`, bearer token) |
 | `POST /api/v1/marketplace/packages/<app_id>/<version>/publish` / `unpublish` | publisher/admin status change; re-signs catalog |
 | `GET /api/v1/marketplace/packages[?status=]`, `.../<app_id>/<version>` | publisher's own packages / admin sees all |
+| `GET /api/v1/marketplace/catalog.json?channel=<dev\|beta\|prod>` | signed channel catalog (official catalog = prod only; `?channel=` for dev/beta) |
+| `PUT /api/v1/marketplace/packages/<app_id>/<version>/metadata` | release notes (≤4000 B) + categories (≤8) |
+| `GET /api/v1/marketplace/packages/<app_id>/<version>/channels` | channel memberships |
+| `POST /api/v1/marketplace/packages/<app_id>/<version>/channels/<channel>/publish` / `unpublish` | per-channel promotion/demotion (re-signs catalogs) |
+| `GET /api/v1/marketplace/admin/audit` | admin audit trail (publish/unpublish/channel/metadata) |
+| `GET/POST /api/v1/publisher/application` · `POST /api/v1/publisher/applications` | signed-in player's publisher application (accountd; BFF proxies `/publisher/api/*`) |
+| `GET /api/v1/publisher/applications`, `POST .../<id>/approve` / `reject` | admin review; approve grants the `publisher` realm role and writes `publisher_application_events` |
 
 The official store public key is
 `iowa/PpxkcHy9mxvqGNwrDw4ca5Wix7wTx24vnLsyqo=` (fingerprint
@@ -51,10 +61,16 @@ Current paths:
   committed). It carries only the `publisher` realm role. This is how the official Store
   packages are published. A fresh workstation does not have this secret; obtain it through
   the operator's documented flow (`vps-deploy.md` §6) or keep it on the publishing machine.
-- **Human publisher:** normal Sign Up creates a **`player`** account only. There is no
-  self-service “Developer/Publisher” signup and no publisher web UI. A Keycloak realm admin
-  must assign the `publisher` realm role to the user; the user can then authenticate via
-  `playos-web` and call the publisher API/CLI.
+- **Human publisher (S126):** normal Sign Up creates a **`player`** account. To become a
+  publisher, sign in and open `https://auth.playos.dev/publisher` (BFF page; same-origin
+  `/publisher/api/*`) and submit an application (publisher name, optional website, reason) —
+  or `POST /api/v1/publisher/applications` with the access token. An admin approves it
+  (`POST /api/v1/publisher/applications/<id>/approve`), which grants the `publisher` realm
+  role and records an audit row. The user then signs in with
+  `playos auth login [--issuer https://auth.playos.dev] [--store https://store.playos.dev]`
+  (device grant via the public `playos-cli` client; token cached at
+  `$XDG_CONFIG_HOME/playos/auth.json` or `~/.config/playos/auth.json`, 0600 in a 0700 dir;
+  `playos auth status` / `playos auth logout` to revoke) and publishes with the CLI.
 - **Admin:** a realm `admin` can upload/publish/unpublish any package and list all
   packages; a publisher can only manage packages they uploaded (`publisher_id` = token
   `sub`).
@@ -120,7 +136,25 @@ chmod 755 /tmp/stage/my-game/bin/game
 # 4. Publish to the hosted store (draft upload + publish unless --no-publish)
 PLAYOS_MARKETPLACE_TOKEN="$TOKEN" \
   "$P" publish --store https://store.playos.dev /tmp/my-game.gpk --json
+
+# or with the cached `playos auth login` session (token auto-resolved):
+"$P" publish --store https://store.playos.dev --channel beta \
+  --release-notes-file notes.txt --category arcade --json /tmp/my-game.gpk
 ```
+
+`--channel` is repeatable and defaults to `prod`; the official catalog
+(`/api/v1/marketplace/catalog.json`) is prod-only, while dev/beta packages are served by
+`?channel=dev|beta`. `--release-notes-file` (≤4000 bytes) and `--category` (≤8 slugs) are
+stored as metadata and returned by the publish result; per-channel demotion is
+`POST .../channels/<channel>/unpublish`.
+
+**Cloud definitions after publish (S136):** the SDK validates `leaderboards`/`achievements`
+at package time (required `min`/`max`, `points`/`target`), but the server only accepts
+submissions for definitions it has imported. After publishing a version that declares
+them, the operator runs `playos-cloud/identity/scripts/sync-cloud-defs.sh` on the identity
+host (see the [cloud reference](cloud.md) §4) — until then leaderboard/achievement calls
+return `404 unknown_title` and fall back offline while cloud saves work. Cloud saves need
+no provisioning.
 
 `playos publish` automatically generates and uploads signed `.gpd` deltas
 against previous published versions (`--delta-from old.gpk`, `--no-delta`,

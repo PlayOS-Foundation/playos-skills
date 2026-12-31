@@ -462,6 +462,19 @@ Notes:
   the other samples; the image package also compiles them directly.
 - Exit a game with `games terminate` or the overlay's Quit Game; do not kill it by PID.
 
+### Cloud calls when testing on the Ally
+
+- Leaderboards, achievements and cloud saves only go online with a **linked profile**. Use an
+  unlinked test profile (create one in Home → Users or with the trusted `SetActiveProfile`
+  IPC) or link a temporary test account; never run test saves under a personal linked
+  profile. Switch back, unlink, and delete the test saves/rows afterwards.
+- Offline/unlinked is expected to log `"offline":true`/`"pending":true`. Online `cloud-demo`
+  logs `"status":"synced",…,"offline":false`, `"improved":true,"rank":1` and
+  `"unlocked":true,"unlocked_at":…`. If saves go online while leaderboards/achievements stay
+  offline, the title's definitions are not imported on the server (`404 unknown_title`) —
+  see [cloud.md](cloud.md) §4.
+- Full API, limits and troubleshooting: [cloud.md](cloud.md).
+
 ## QEMU caveat
 
 QEMU cannot prove Ally frame budget or touch. For QEMU screenshots, use virtio-gpu

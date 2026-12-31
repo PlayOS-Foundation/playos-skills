@@ -4,8 +4,9 @@ Consolidated **AI-agent skill and workspace bootstrap** for [PlayOS](https://git
 a controller-first Linux gaming OS for handhelds (ASUS ROG Ally reference) and Intel PCs.
 
 Fork this repository to give coding agents one maintained entry point for working on
-PlayOS: setup on a fresh Linux server, SDK usage, game development, PlayOS Store
-publishing, ROG Ally device debugging, shell screens and OS image builds/releases.
+PlayOS: setup on a fresh Linux server, SDK usage, game development, PlayOSUniverse cloud
+services in games (leaderboards, achievements, cloud saves), PlayOS Store publishing,
+ROG Ally device debugging, shell screens and OS image builds/releases.
 
 ## Repository layout
 
@@ -13,7 +14,8 @@ publishing, ROG Ally device debugging, shell screens and OS image builds/release
 skills/playos/SKILL.md              # router skill: task -> one reference
 skills/playos/references/
   setup.md                          # fresh Linux server/workspace/SDK setup
-  sdk.md                            # SDK layout, profiles, SDL3/Meson, cloud services
+  sdk.md                            # SDK layout, profiles, SDL3/Meson, cloud services summary
+  cloud.md                          # PlayOSUniverse cloud in games: leaderboards, achievements, saves
   raylib.md                         # raylib 6.0 game development + ally builds
   marketplace.md                    # PlayOS Store/marketplace publish + device Store
   build-release.md                  # Buildroot/kernel/QEMU/Ally images, pins, releases
