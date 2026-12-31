@@ -126,9 +126,9 @@ See the dedicated [Marketplace and PlayOS Store reference](marketplace.md) for h
 endpoints, publisher auth/roles, CLI packaging/publishing, icon handling, the on-device store
 client/API, Store screens, queue and uninstall rules.
 
-## 7. Current stack and ABI (2026-12-30)
+## 7. Current stack and ABI (2026-12-31)
 
-`PLAYOS_API_VERSION 1` (minor 11), `libplayos` 0.11.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
+`PLAYOS_API_VERSION 1` (minor 12), `libplayos` 0.12.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `playos_cloud_save_list`/`upload`/`download`/`delete`/`sync`, `PLAYOS_CLOUD_SAVE_*` macros, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
 wayland-protocols 1.50, Vulkan loader 1.4.317 / RADV 1.4.363. The frozen ABI means no
 public symbol/signature changes without an ADR.
@@ -200,9 +200,15 @@ public symbol/signature changes without an ADR.
   applications/approval in `accountd` + BFF `/publisher`, `playos-cli` device-grant
   client, `playos auth login|status|logout`, `playos publish --channel/--release-notes-file/
   --category`, dev/beta/prod channels + metadata/audit, prod-only official catalog.
-- **Specified / planned (future sprints):** S127 cloud saves, optional S130
-  assets/localization and S131 crash diagnostics. The next SDK sprint is **S127**,
-  optional **S130 → S131**. See `playos-spec/src/sprints/roadmap.md`
+- **Done (S127, 2026-12-31):** cloud saves — `libplayos` 0.12.0 / `PLAYOS_API_VERSION_MINOR
+  12` adds versioned local-first save slots (`playos_cloud_save_list/upload/download/
+  delete/sync`, `PLAYOS_CLOUD_SAVE_SLOT_MAX/MAX_BYTES/MAX_SLOTS/SERVICE`), state under
+  `<saves>/.playos/cloud/saves/`, explicit base-version 409 conflict handling and a
+  self-hostable `saves` service (`savesd`, `/api/v1/saves/*`, Postgres `playos_saves`,
+  4 MiB/slot, 32 slots, 64 MiB per account+title); `cloud-demo` 1.0.2 demonstrates the
+  path. Details: `playos-tools/docs/cloud-services.md`.
+- **Specified / planned (future sprints):** optional S130 assets/localization and S131
+  crash diagnostics. See `playos-spec/src/sprints/roadmap.md`
   and `Sprint-95.md`/`Sprint-122.md`–`Sprint-132.md`. Do not document or invoke
   unimplemented behaviour as existing.
 

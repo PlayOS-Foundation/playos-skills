@@ -138,7 +138,7 @@ catalog. Unpublish removes the catalog entry while retaining the stored blob.
 
 ## Device Store client and Shell UI
 
-- `$PLAYOS_WORKSPACE/playos-platform-api/include/playos/playos_store.h` (libplayos 0.11.0,
+- `$PLAYOS_WORKSPACE/playos-platform-api/include/playos/playos_store.h` (libplayos 0.12.0,
   `PLAYOS_API_VERSION 1`) exposes `playos_store_list_sources/add_source/remove_source`,
   `playos_store_list_items`, `playos_store_icon_path`, `refresh_catalog`, `install`,
   `update`, `uninstall`, `poll`.
