@@ -241,7 +241,7 @@ Declarative mini-games from a bounded `game-recipe-v1` JSON (no scripting):
 
 ## 7. Current stack and ABI (2027-01-01)
 
-`PLAYOS_API_VERSION 1` (minor 12), `libplayos` 0.12.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `playos_cloud_save_list`/`upload`/`download`/`delete`/`sync`, `PLAYOS_CLOUD_SAVE_*` macros, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
+`PLAYOS_API_VERSION 1` (minor 13), `libplayos` 0.13.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `playos_storage_get_removable_path` (S140, mounted microSD at `/run/media/sdcard` or NULL), `playos_cloud_save_list`/`upload`/`download`/`delete`/`sync`, `PLAYOS_CLOUD_SAVE_*` macros, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
 wayland-protocols 1.50, Vulkan loader 1.4.317 / RADV 1.4.363. The frozen ABI means no
 public symbol/signature changes without an ADR.
