@@ -1,7 +1,8 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2026-12-31 (Sprints 90–108, 24, 117–119, 121–129, 132–136). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2027-01-01 (Sprints 90–108, 24, 117–119, 121–130, 132–137). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
+[`agent-api.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/agent-api.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
 [`cloud-services.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/cloud-services.md).
@@ -78,7 +79,10 @@ session`, `test --profile session` and `dev --profile session` are supported;
 `playos doctor` reports `session_runtime`/`session_display`. The session is not a
 sandbox: device-only requests (network, Bluetooth, update, installer, store/account,
 power/thermal) return typed `unsupported` and the shell shows honest offline states.
-Screenshots: COMMAND button or `kill -USR1 <playos-shell pid>`. Full guide:
+Screenshots: COMMAND button, `kill -USR1 <playos-shell pid>`, or `playos session <dir>
+--launch --screenshot preview.png [--screenshot-timeout S]` (S137: waits for shell/game
+readiness, copies the PNG, reports `screenshot` metadata and stops; failure codes
+`shell_not_ready`/`game_start_timeout`/`screenshot_timeout`/`screenshot_failed`). Full guide:
 [`docs/session.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/session.md);
 spec `playos-spec/src/desktop-session.md` + ADR-0027. Headless CI parent:
 `weston --backend=headless-backend.so` with `XDG_RUNTIME_DIR`/`WAYLAND_DISPLAY=wayland-0`.
@@ -99,6 +103,7 @@ divergent copies. Docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-refe
 ```sh
 python3 "$PLAYOS_SDK/scripts/validate-manifest.py" <manifest.json> [game-root]
 "$PLAYOS_SDK/bin/playos" asset check . --json  # assets/audio/shaders/locales (S130)
+"$PLAYOS_SDK/bin/playos" context --json        # compact SDK/API/limits map (S137)
 "$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all eight templates (15 variants)
 "$PLAYOS_SDK/scripts/check-ffi-starters.sh"   # Rust/Zig cargo/zig check or PARKED
 "$PLAYOS_SDK/scripts/smoke.sh"                # full exported-SDK smoke
@@ -164,7 +169,41 @@ See the dedicated [Marketplace and PlayOS Store reference](marketplace.md) for h
 endpoints, publisher auth/roles, CLI packaging/publishing, icon handling, the on-device store
 client/API, Store screens, queue and uninstall rules.
 
-## 7. Current stack and ABI (2026-12-31)
+## 6b. Agent-native surface (Sprint 137, 2027-01-01)
+
+Agents and automation should start with the machine-readable surface instead of long docs;
+
+- `"$PLAYOS_SDK/bin/playos" context --json` — deterministic `playos-sdk-context-v1`
+  (≤ 96 KiB): `cli_version`, `api` (version/minor/libplayos/exported/headers/symbols),
+  `profiles`, `templates` (+ `--template ID` adds `required_files`), `manifest_schema`,
+  `commands` (26), `error_codes` (126 catalogue entries), `limits`, `docs`. Use
+  `--format markdown` for the readable view; in an unexported checkout `api.exported` is
+  false.
+- `"$PLAYOS_SDK/bin/playos" explain <code> --json` — `playos-explain-v1` for any CLI
+  error, `playos check` ID or `playos asset check` finding (`kind`, `summary`, `hint?`,
+  `doc`, `cli_commands`); unknown code exits 2 with `unknown_code`.
+- `playos new <template> <dir>` writes a deterministic per-project `AGENTS.md` (commands,
+  rules, docs; kept unless `--force`) next to `playos.lock.json`; `--json` reports
+  `agents_md`, `agents_md_written`, `lock_path`.
+- `"$PLAYOS_SDK/bin/playos" mcp` — stdlib stdio MCP server (JSON-RPC 2.0, protocol
+  `2024-11-05`, `serverInfo.name=playos-sdk`): `initialize`, `tools/list`, `tools/call`
+  with 17 strict-schema tools: `sdk_context`, `sdk_explain`, `sdk_templates_list`,
+  `sdk_project_new`, `sdk_validate`, `sdk_check`, `sdk_asset_check`, `sdk_logs_local`,
+  `sdk_doctor`, `sdk_lock_update`, `sdk_pkg_package`, `sdk_pkg_verify` (in-process) and
+  `sdk_build`, `sdk_run_desktop`, `sdk_session_run`, `sdk_session_screenshot`, `sdk_test`
+  (child CLI in a process group, `timeout_s` bounded, killed on timeout). Errors come back
+  as `isError: true` data; no deploy/publish/store/device/auth tools.
+- `playos session --screenshot FILE` (above) is the host preview capture tool
+  (`sdk_session_screenshot` wraps it).
+- Canonical doc: `playos-tools/docs/agent-api.md`; spec
+  `playos-spec/src/sdk-agent-surface.md`, Sprint 137.
+
+Recommended agent loop: `context --json` → `new` (reads project `AGENTS.md`) →
+`validate` → `asset check` → `check` → `build --profile device` → `build --profile
+session` + `session --launch --screenshot` → `test` → `pkg package`/`pkg verify`; use
+`explain` for every failure code and `mcp` when the host supports MCP tool calling.
+
+## 7. Current stack and ABI (2027-01-01)
 
 `PLAYOS_API_VERSION 1` (minor 12), `libplayos` 0.12.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `playos_cloud_save_list`/`upload`/`download`/`delete`/`sync`, `PLAYOS_CLOUD_SAVE_*` macros, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
 (ES3 + GL43 variants), SDL3 3.4.20, cglm 0.9.7, kernel 7.4, Mesa 26.3.2, wlroots 0.20.2,
@@ -269,9 +308,14 @@ public symbol/signature changes without an ADR.
   shaders/locales ≤ 1 MiB, locale ≤ 5000 keys. No manifest schema change; `playos asset
   optimize` and glslang compile verification are parked. Docs:
   `playos-tools/docs/assets.md`.
-- **Specified / planned (future sprints):** optional S131 crash diagnostics and the
-  agent-native track S137 (agent surface) → S138 (recipes + procedural content kit) →
-  S139 (generated-game acceptance) — S130 landed first. See
+- **Done (S137, 2027-01-01):** agent-native SDK surface — `playos context --json`
+  (`playos-sdk-context-v1`), `playos explain` (`playos-explain-v1`, 126-entry catalogue
+  covering 110 CLI errors + 8 checks + 8 asset findings), per-project `AGENTS.md` from
+  `playos new`, stdlib `playos mcp` server (17 `sdk_*` tools, protocol `2024-11-05`) and
+  `playos session --screenshot` (shell `SIGUSR1` screencopy + PNG metadata); see §6b and
+  `playos-tools/docs/agent-api.md`, `playos-spec/src/sdk-agent-surface.md`.
+- **Specified / planned (future sprints):** optional S138 (recipes + procedural content
+  kit) → S131 (crash diagnostics) → S139 (generated-game acceptance). See
   `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`.
   Do not document or invoke unimplemented behaviour as existing.
 - **Parked (S20, 2027-01-01): Native media & native browser.** Assessment refreshed and
