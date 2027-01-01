@@ -1,6 +1,6 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2027-01-01 (Sprints 90–108, 24, 117–119, 121–130, 132–138). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2027-01-01 (Sprints 90–108, 24, 117–119, 121–130, 132–139). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`agent-api.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/agent-api.md),
 [`recipes.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/recipes.md),
@@ -239,6 +239,40 @@ Declarative mini-games from a bounded `game-recipe-v1` JSON (no scripting):
   `playos-spec/src/game-recipes.md`, `playos-spec/schemas/game-recipe-v1.json`, Sprint 138.
   Parked: SDL3 recipe runtime, multi-frame sprite sheets, recipe cloud fields, on-Ally run.
 
+## 6d. Acceptance verdict (Sprint 139, 2027-01-01)
+
+One deterministic generated-game verdict from the CLI (and MCP `sdk_test`):
+
+```sh
+"$PLAYOS_SDK/bin/playos" test my-game --acceptance --acceptance-timeout 60 \
+  --screenshot preview.png --report acceptance.json --json
+```
+
+- Fixed steps `validate`, `check`, `asset_check`, `build:session`, `session_smoke`,
+  `screenshot`, `package_verify`, optional parked `host_profile`; schema
+  `playos-acceptance-v1` nested under `acceptance` with `tiers.acceptance`
+  (`pass|fail|parked`) added to `playos-test-report-v1` (existing fields unchanged).
+- `session_smoke` + `screenshot` come from one `playos session --no-build --build-dir
+  <temp> --launch --screenshot <file> --screenshot-timeout <S> --json` run; a private
+  headless Weston is auto-started when `WAYLAND_DISPLAY` is unset, with temp
+  `XDG_RUNTIME_DIR`/`PLAYOS_SESSION_ROOT` cleaned in `finally`; when `weston` is absent
+  those two steps are `parked`, `completed:false`, `tiers.acceptance:"parked"` (exit 0
+  only if other required steps pass); `--require-session` turns them into `fail` (exit
+  1). `--screenshot FILE`/`--screenshot-dir DIR` preserves the PNG; default uses the
+  temp acceptance dir (kept with `--keep`).
+- `screenshot` validates PNG signature/IHDR dims against session metadata + 1 KiB byte
+  floor (no pixel-baseline comparison); `package_verify` packages/verifies a temp project
+  copy using the session artifact at the manifest executable path (no project mutation,
+  no network). `--acceptance-timeout` defaults to 60 s; child CLI runs are process-group
+  killed on timeout and become `fail` steps. Acceptance mode skips default profile builds
+  unless `--profile` is passed.
+- Fixtures: `playos-tools/sdk/tests/fixtures/{good,broken-*}`; S131 `playos report` is
+  optional — failures emit `playos report` hint only if that command exists, otherwise
+  `playos explain`/log guidance. MCP `sdk_test` accepts `acceptance`,
+  `acceptance_timeout`, `screenshot`, `screenshot_dir`, `require_session`, `keep` (18
+  tools). Spec `playos-spec/src/testing.md` § Acceptance tier; `sdk/tests/
+  test_playos_s139.py`.
+
 ## 7. Current stack and ABI (2027-01-01)
 
 `PLAYOS_API_VERSION 1` (minor 13), `libplayos` 0.13.0 (`libplayos.so.0`, with `playos_store.h`, `playos_store_icon_path`, `playos_storage_get_removable_path` (S140, mounted microSD at `/run/media/sdcard` or NULL), `playos_cloud_save_list`/`upload`/`download`/`delete`/`sync`, `PLAYOS_CLOUD_SAVE_*` macros, `PlayOSControllerInfo`/`playos_input_get_controller_info`/`playos_input_controller_generation`/`playos_input_haptics_supported`/`playos_input_set_rumble`/`playos_input_stop_rumble`, and `PlayOSGameQuality`/`playos_power_get_quality_recommendation`), raylib 6.0
@@ -355,10 +389,13 @@ public symbol/signature changes without an ADR.
   packs, `playos new --recipe`, deterministic `playos asset generate`, `data/` staging,
   agent surface growth (131 codes, 9 templates, 16 docs, 18 MCP tools); see §6c and
   `playos-tools/docs/recipes.md`, `playos-spec/src/game-recipes.md`.
-- **Specified / planned (future sprints):** optional S131 (crash diagnostics) → S139
-  (generated-game acceptance). See `playos-spec/src/sprints/roadmap.md` and
-  `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`. Do not document or invoke unimplemented
-  behaviour as existing.
+- **Done (S139, 2027-01-01):** generated-game acceptance kit — `playos test
+  --acceptance` (`playos-acceptance-v1`, headless Weston auto-start, parked/
+  `--require-session` semantics, screenshot/package validation, fixtures, MCP `sdk_test`
+  options); see §6d and `playos-spec/src/testing.md`.
+- **Specified / planned (future sprints):** optional S131 (crash diagnostics). See
+  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`.
+  Do not document or invoke unimplemented behaviour as existing.
 - **Parked (S20, 2027-01-01): Native media & native browser.** Assessment refreshed and
   host-only spike partially run 2026-12-31 (`playos-spec/src/sprints/Sprint-20.md`,
   `post-mvp.md`). Verdict: PlayOS-native apps — Spotify `librespot`, YouTube/YouTube Music
