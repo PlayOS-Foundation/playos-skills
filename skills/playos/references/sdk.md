@@ -1,8 +1,9 @@
 # PlayOS SDK — routing and workflow
 
-Last verified: 2027-01-01 (Sprints 90–108, 24, 117–119, 121–130, 132–137). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
+Last verified: 2027-01-01 (Sprints 90–108, 24, 117–119, 121–130, 132–138). Canonical docs live in `$PLAYOS_WORKSPACE/playos-tools/docs/`:
 [`sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md),
 [`agent-api.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/agent-api.md),
+[`recipes.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/recipes.md),
 [`graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md),
 [`sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md),
 [`cloud-services.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/cloud-services.md).
@@ -93,18 +94,20 @@ Device builds isolate `pkg-config` (`PKG_CONFIG_LIBDIR=$SDK/pkgconfig`, framewor
 
 ## 4. Templates, validation and smoke
 
-Eight canonical templates in `playos-tools/templates/`: `gl-wsi`, `raylib-game`,
-`raylib-2d-starter` (richer lifecycle/input/saves/audio/assets/perf starter), `cpp-game`
+Nine canonical templates in `playos-tools/templates/`: `gl-wsi`, `raylib-game`,
+`raylib-2d-starter` (richer lifecycle/input/saves/audio/assets/perf starter),
+`raylib-recipe` (data-driven `game-recipe-v1` runtime with 3 bundled packs), `cpp-game`
 (C++17 + Raylib, es3/gl43), `sdl3-game` (Meson, device/desktop/emulator/session), `vulkan-wsi`,
 `rust-game` (Cargo FFI) and `zig-game` (Zig FFI). Copy one as a project start; do not keep
 divergent copies. Docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
-`docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`.
+`docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`, `docs/recipes.md`.
 
 ```sh
 python3 "$PLAYOS_SDK/scripts/validate-manifest.py" <manifest.json> [game-root]
 "$PLAYOS_SDK/bin/playos" asset check . --json  # assets/audio/shaders/locales (S130)
+"$PLAYOS_SDK/bin/playos" asset generate level --seed 7 --out data/recipe.json  # S138
 "$PLAYOS_SDK/bin/playos" context --json        # compact SDK/API/limits map (S137)
-"$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all eight templates (15 variants)
+"$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all nine templates
 "$PLAYOS_SDK/scripts/check-ffi-starters.sh"   # Rust/Zig cargo/zig check or PARKED
 "$PLAYOS_SDK/scripts/smoke.sh"                # full exported-SDK smoke
 "$PLAYOS_SDK/scripts/test-playos-sdl.sh"      # playos_sdl host logic tests
@@ -202,6 +205,39 @@ Recommended agent loop: `context --json` → `new` (reads project `AGENTS.md`) �
 `validate` → `asset check` → `check` → `build --profile device` → `build --profile
 session` + `session --launch --screenshot` → `test` → `pkg package`/`pkg verify`; use
 `explain` for every failure code and `mcp` when the host supports MCP tool calling.
+
+## 6c. Game recipes and procedural content (Sprint 138, 2027-01-01)
+
+Declarative mini-games from a bounded `game-recipe-v1` JSON (no scripting):
+
+- `playos new raylib-recipe <dir> [--recipe arcade-dodge|star-shooter|brick-breaker]` —
+  scaffolds the data-driven C99 raylib runtime template, installs the chosen pack to
+  `data/recipe.json` (default `arcade-dodge`), validates it and writes `AGENTS.md` +
+  lockfile; `--json` reports `recipe`/`recipe_path`; unknown pack exits 2 `unknown_recipe`.
+  `playos templates list --json` exposes `recipes: [{id,title,genre}]` per template.
+- `playos asset generate <kind> --seed N --out PATH [--json]` — stdlib deterministic
+  generators: `palette` (JSON), `icon` (128×128 PNG), `sprite` (64×64 PNG), `sfx` (44.1 kHz
+  16-bit mono WAV, 250 ms), `music` (22.05 kHz 2 s loop WAV) and `level` (complete
+  `game-recipe-v1` JSON referencing the canonical `raylib-recipe` assets). Same kind + seed
+  = identical bytes (LCG PRNG, stored-deflate PNG); `--json` returns
+  `playos-asset-generate-v1`; outputs pass `playos asset check`; `level` passes
+  `recipe.valid` inside a `raylib-recipe` project. Errors: `unknown_asset_kind` (exit 2),
+  `asset_write_failed` (exit 1), `recipe_invalid` (exit 1).
+- `playos check` has 9 fixed check IDs; `recipe.valid` (9th) validates `data/recipe.json`
+  when present (strict schema/bounds/kind×behavior matrix/safe existing `.png`/`.wav` refs)
+  and reports `skip` for non-recipe projects; `playos explain recipe.valid` documents it.
+- Runtime: virtual 1280×720 canvas; behaviors `static|patrol|drift|chase|shoot|bounce` over
+  kinds `enemy|hazard|collectible|brick|ball`; objectives `survive|score|clear`; lives,
+  scoring, invulnerability, best score via `playos_storage_*`, guarded raylib audio and
+  lifecycle pause/terminate; invalid/missing recipe logs an error and exits non-zero.
+- Staging: `data/` (with `data/recipe.json`) is copied to staged game dirs in
+  `playos session`, emulator and device deploy payloads (regular files only).
+- Agent surface: templates 9 (entries include `recipes`), 16 docs, 131 catalogue entries
+  (+ `recipe.valid`, `unknown_recipe`, `recipe_invalid`, `unknown_asset_kind`,
+  `asset_write_failed`), 18 MCP tools (`sdk_asset_generate`, `sdk_project_new recipe?`).
+- Canonical docs: `playos-tools/docs/recipes.md`; spec
+  `playos-spec/src/game-recipes.md`, `playos-spec/schemas/game-recipe-v1.json`, Sprint 138.
+  Parked: SDL3 recipe runtime, multi-frame sprite sheets, recipe cloud fields, on-Ally run.
 
 ## 7. Current stack and ABI (2027-01-01)
 
@@ -314,10 +350,15 @@ public symbol/signature changes without an ADR.
   `playos new`, stdlib `playos mcp` server (17 `sdk_*` tools, protocol `2024-11-05`) and
   `playos session --screenshot` (shell `SIGUSR1` screencopy + PNG metadata); see §6b and
   `playos-tools/docs/agent-api.md`, `playos-spec/src/sdk-agent-surface.md`.
-- **Specified / planned (future sprints):** optional S138 (recipes + procedural content
-  kit) → S131 (crash diagnostics) → S139 (generated-game acceptance). See
-  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`.
-  Do not document or invoke unimplemented behaviour as existing.
+- **Done (S138, 2027-01-01):** game recipes and procedural content kit — `game-recipe-v1`
+  schema/validator + `recipe.valid` check, `raylib-recipe` template with three bundled
+  packs, `playos new --recipe`, deterministic `playos asset generate`, `data/` staging,
+  agent surface growth (131 codes, 9 templates, 16 docs, 18 MCP tools); see §6c and
+  `playos-tools/docs/recipes.md`, `playos-spec/src/game-recipes.md`.
+- **Specified / planned (future sprints):** optional S131 (crash diagnostics) → S139
+  (generated-game acceptance). See `playos-spec/src/sprints/roadmap.md` and
+  `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`. Do not document or invoke unimplemented
+  behaviour as existing.
 - **Parked (S20, 2027-01-01): Native media & native browser.** Assessment refreshed and
   host-only spike partially run 2026-12-31 (`playos-spec/src/sprints/Sprint-20.md`,
   `post-mvp.md`). Verdict: PlayOS-native apps — Spotify `librespot`, YouTube/YouTube Music
