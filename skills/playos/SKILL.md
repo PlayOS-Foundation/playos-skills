@@ -32,7 +32,7 @@ before running any project commands.
 | Fresh Linux server / workspace bootstrap / SDK export / host-test setup | [`references/setup.md`](references/setup.md) |
 | PlayOS SDK layout, profiles (device/desktop/emulator/session), raw GL/Vulkan, SDL3/Meson, `playos_sdl`, cloud services, manifest validation, desktop-hosted PlayOS session (`playos session`) | [`references/sdk.md`](references/sdk.md) |
 | Add cloud features to a game: leaderboards, achievements, cloud saves, manifest definitions, provisioning, offline/online testing | [`references/cloud.md`](references/cloud.md) |
-| Build/fix a raylib game, sample or tool; assets/audio/shaders; device/desktop/emulator builds | [`references/raylib.md`](references/raylib.md) |
+| Build/fix a raylib game, sample or tool; assets/audio/shaders; device/desktop/emulator/session builds | [`references/raylib.md`](references/raylib.md) |
 | Publish a game to the PlayOS Store; `.gpk`; marketplace endpoints/roles; Store UI, queue, icons and uninstall | [`references/marketplace.md`](references/marketplace.md) |
 | Build/validate/pin/release OS images; Buildroot, kernel, QEMU, Ally image targets, `versions.lock` | [`references/build-release.md`](references/build-release.md) |
 | Produce/flash ROG Ally dev or production USB images (flashing needs explicit authorization) | [`references/ally-images.md`](references/ally-images.md) |

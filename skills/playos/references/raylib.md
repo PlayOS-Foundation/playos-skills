@@ -14,16 +14,17 @@ For SDL3/Meson projects, raw GL/Vulkan, cloud services (leaderboards/achievement
 SDK layout/export itself, use the generic the [SDK reference](sdk.md) instead. For Ally deployment
 mechanics see [device-debug](device-debug.md); for distribution/image builds see [build-release](build-release.md).
 
-## 0. The three profiles — one source, three builds
+## 0. The four profiles — one source, four builds
 
 | Profile | Toolchain | Raylib backend | libplayos | Use |
 |---|---|---|---|---|
 | `device` | musl cross | `PLATFORM_PLAYOS` (Wayland/EGL, **GLES 3.0** ES3 default, or desktop **GL 4.3 core** with `PLAYOS_RAYLIB_VARIANT=gl43`) | real evdev | the shippable `bin/game` |
 | `desktop` | host gcc | upstream desktop backend (**GL 3.3 core**) | stub shim | fast iteration in a window |
 | `emulator` | musl cross | same as `device` | same as `device` | the device binary inside QEMU |
+| `session` (S135) | host gcc | host `PLATFORM_PLAYOS` (ES3 default, or GL43 with `PLAYOS_RAYLIB_VARIANT=gl43`) | host evdev build | the same source inside the real PlayOS compositor/shell/overlay nested window — `"$PLAYOS_SDK/scripts/build-session.sh" . build-session`, then `"$PLAYOS_SDK/bin/playos" session . --launch` (needs `WAYLAND_DISPLAY`, `/opt/playos-deps` and `sdk/session/`; see `docs/session.md`) |
 
 Never fork the source per profile, and never build the device profile with the host compiler.
-A glibc binary cannot run on the device.
+A glibc binary cannot run on the device (`session` is host-only and never shipped).
 
 ## 1. Preconditions
 
@@ -68,7 +69,7 @@ Layout (all files come from the canonical template):
 
 ```text
 <project>/
-├── CMakeLists.txt          # same file works for all three profiles
+├── CMakeLists.txt          # same file works for all four profiles
 ├── manifest.json           # id, name, version, executable, api_version, ...
 ├── src/main.c              # the program
 ├── assets/icon.png         # icon and other assets

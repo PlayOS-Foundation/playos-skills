@@ -13,7 +13,7 @@ Read them for details; this reference is the SDK routing layer.
 |---|---|---|---|
 | A 2D/3D game with raylib 6.0 (ES3 default; GL43 optional) | the [Raylib reference](raylib.md) | `templates/raylib-2d-starter` (richer) or `templates/raylib-game` (minimal) | [Raylib reference](raylib.md), `docs/cookbook.md` |
 | A C++17 + Raylib project | CMake C++17 + raylib-playos | `templates/cpp-game` (es3/gl43) | [`docs/sdk.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdk.md) |
-| An SDL3 `gl33` port (e.g. Taisei-style) | SDL3 framework + `playos_sdl` bridge + Meson | `templates/sdl3-game` (device/desktop/emulator) | [`docs/sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md) |
+| An SDL3 `gl33` port (e.g. Taisei-style) | SDL3 framework + `playos_sdl` bridge + Meson | `templates/sdl3-game` (device/desktop/emulator/session) | [`docs/sdl3-porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/sdl3-porting.md) |
 | Rust or Zig game | external Cargo/Zig toolchain + C ABI | `templates/rust-game`, `templates/zig-game` | [`docs/porting.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/porting.md) |
 | Direct EGL/GLES3 or desktop GL 4.6 | Platform Core only | `templates/gl-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
 | Direct Vulkan 1.3+ | Platform Core + host SPIR-V | `templates/vulkan-wsi` | [`docs/graphics.md`](https://github.com/PlayOS-Foundation/playos-tools/blob/main/docs/graphics.md) |
@@ -91,7 +91,7 @@ Device builds isolate `pkg-config` (`PKG_CONFIG_LIBDIR=$SDK/pkgconfig`, framewor
 
 Eight canonical templates in `playos-tools/templates/`: `gl-wsi`, `raylib-game`,
 `raylib-2d-starter` (richer lifecycle/input/saves/audio/assets/perf starter), `cpp-game`
-(C++17 + Raylib, es3/gl43), `sdl3-game` (Meson, device/desktop/emulator), `vulkan-wsi`,
+(C++17 + Raylib, es3/gl43), `sdl3-game` (Meson, device/desktop/emulator/session), `vulkan-wsi`,
 `rust-game` (Cargo FFI) and `zig-game` (Zig FFI). Copy one as a project start; do not keep
 divergent copies. Docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-reference.md`,
 `docs/porting.md`, `docs/ci.md`, `docs/troubleshooting.md`.
@@ -172,7 +172,7 @@ public symbol/signature changes without an ADR.
 
 ## 8. Implemented vs planned
 
-- **Implemented (S90–S94):** layered SDK export, three profiles, CMake/Meson device
+- **Implemented (S90–S94):** layered SDK export, four profiles (device/desktop/emulator/session — S135), CMake/Meson device
   builds, raylib ES3/GL43, SDL3 framework + closure + `playos_sdl`, cloud API/manifest
   validation, eight templates, Taisei port (`playos-tools/ports/taisei`), docs/skills truth
   check + CI; unified `playos` CLI (`templates/new/validate/build/run/deploy/logs/test/
@@ -253,10 +253,27 @@ public symbol/signature changes without an ADR.
   legacy manifests), SDK validator + `game-manifest-v1.json` require `leaderboards[].min`/
   `max` and `achievements[].points`/`target`, 10 s write/read cloud timeouts; live
   reconcile verified on the VPS.
-- **Specified / planned (future sprints):** optional S130 assets/localization, S131
-  crash diagnostics and S135 desktop-hosted session. See
-  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-136.md`.
-  Do not document or invoke unimplemented behaviour as existing.
+- **Done (S135, 2026-12-31):** desktop-hosted PlayOS session — `playos session`,
+  `session` SDK profile, host `sdk/session/` payload (`build-host-session.sh`); see §3 and
+  `docs/session.md`, `playos-spec/src/desktop-session.md` + ADR-0027.
+- **Specified / planned (future sprints):** only optional S130 assets/localization and
+  S131 crash diagnostics remain. See `playos-spec/src/sprints/roadmap.md` and
+  `Sprint-95.md`/`Sprint-122.md`–`Sprint-136.md`. Do not document or invoke unimplemented
+  behaviour as existing.
+- **Parked (S20, 2027-01-01): Native media & native browser.** Assessment refreshed and
+  host-only spike partially run 2026-12-31 (`playos-spec/src/sprints/Sprint-20.md`,
+  `post-mvp.md`). Verdict: PlayOS-native apps — Spotify `librespot`, YouTube/YouTube Music
+  `mpv`+`yt-dlp`, and a **Native Browser as a PlayOS SDK app embedding WPE WebKit**
+  (no Chromium/CEF/Electron, no X11, no Widevine/Netflix; a browser-based shell stays
+  never-planned). Spike facts to reuse: Buildroot has `wpewebkit 2.50.5`/`cog`/
+  `wpebackend-fdo`/`libwpe` (disabled); enabling `WPEWEBKIT` alone has **no HTTPS** — also
+  set `BR2_PACKAGE_LIBSOUP3_SSL=y` (glib-networking + GnuTLS; verified HTTPS 200 against
+  the image CA bundle with musl libsoup3); deps+configure+2206/8305 musl objects compiled
+  cleanly but the full link needs a stronger host (the deps alone added 237 MB to the
+  target vs an 81 MB squashfs); `CONFIG_USER_NS` is off and the game seccomp allows
+  `clone`/`clone3` (no userns for v1 recommended); `libplayos` has **no keyboard/mouse
+  API** (controller/touch/OSK-text only) — BF-1 foundation work; spike results in
+  `Sprint-20.md` "Spike results (2026-12-31)". Do not present the browser as available.
 
 ## 7a. Delta updates (Sprint 132)
 
