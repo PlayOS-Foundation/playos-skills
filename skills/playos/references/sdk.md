@@ -98,6 +98,7 @@ divergent copies. Docs: `docs/quickstart.md`, `docs/cookbook.md`, `docs/api-refe
 
 ```sh
 python3 "$PLAYOS_SDK/scripts/validate-manifest.py" <manifest.json> [game-root]
+"$PLAYOS_SDK/bin/playos" asset check . --json  # assets/audio/shaders/locales (S130)
 "$PLAYOS_SDK/scripts/validate-templates.sh"   # builds all eight templates (15 variants)
 "$PLAYOS_SDK/scripts/check-ffi-starters.sh"   # Rust/Zig cargo/zig check or PARKED
 "$PLAYOS_SDK/scripts/smoke.sh"                # full exported-SDK smoke
@@ -256,10 +257,23 @@ public symbol/signature changes without an ADR.
 - **Done (S135, 2026-12-31):** desktop-hosted PlayOS session — `playos session`,
   `session` SDK profile, host `sdk/session/` payload (`build-host-session.sh`); see §3 and
   `docs/session.md`, `playos-spec/src/desktop-session.md` + ADR-0027.
-- **Specified / planned (future sprints):** only optional S130 assets/localization and
-  S131 crash diagnostics remain. See `playos-spec/src/sprints/roadmap.md` and
-  `Sprint-95.md`/`Sprint-122.md`–`Sprint-136.md`. Do not document or invoke unimplemented
-  behaviour as existing.
+- **Done (S130, 2027-01-01):** asset/audio/shader/localization validation —
+  `playos asset check [dir] [--json] [--report FILE]` returns deterministic
+  `playos-asset-check-v1` findings (`asset.manifest`, `asset.path`, `asset.icon`,
+  `asset.image`, `asset.audio`, `asset.shader`, `asset.locale`, `asset.size`): manifest
+  icon must be a square PNG 32..1024 px; PNG/JPEG/audio (`.wav/.ogg/.mp3/.flac`)/shader/
+  `.spv` headers are checked statically (stdlib only; no glslang/ffmpeg/Pillow, no
+  compiler invocation); locales follow `assets/locales/<locale>.json` (flat JSON
+  string→string, UTF-8 no BOM, duplicates rejected, `en.json` required baseline,
+  missing/extra keys are warnings). Caps: 2000 files, 16 MiB skip-deep-parse/8 MiB warn,
+  shaders/locales ≤ 1 MiB, locale ≤ 5000 keys. No manifest schema change; `playos asset
+  optimize` and glslang compile verification are parked. Docs:
+  `playos-tools/docs/assets.md`.
+- **Specified / planned (future sprints):** optional S131 crash diagnostics and the
+  agent-native track S137 (agent surface) → S138 (recipes + procedural content kit) →
+  S139 (generated-game acceptance) — S130 landed first. See
+  `playos-spec/src/sprints/roadmap.md` and `Sprint-95.md`/`Sprint-122.md`–`Sprint-139.md`.
+  Do not document or invoke unimplemented behaviour as existing.
 - **Parked (S20, 2027-01-01): Native media & native browser.** Assessment refreshed and
   host-only spike partially run 2026-12-31 (`playos-spec/src/sprints/Sprint-20.md`,
   `post-mvp.md`). Verdict: PlayOS-native apps — Spotify `librespot`, YouTube/YouTube Music

@@ -101,7 +101,8 @@ Required fields:
 
 - `executable` is relative to the game directory. Keep `bin/game`.
 - `api_version` must be `<= PLAYOS_API_VERSION` (currently `1`).
-- `icon` points at a shipped PNG (the template ships `assets/icon.png`).
+- `icon` points at a shipped PNG (the template ships `assets/icon.png`); it must be a
+  square PNG 32..1024 px (validated by `playos asset check`).
 - `network` stays `false`: there is no network path for games in the MVP.
 - Optional `leaderboards`/`achievements` arrays are validated by
   `python3 "$PLAYOS_SDK/scripts/validate-manifest.py" manifest.json .` (see the
@@ -345,7 +346,9 @@ static Shader load_portable_shader(const char *name)
 
 - [ ] `manifest.json` id/name/version/description edited; `id` will be the directory name.
 - [ ] `manifest.json` icon points at a square PNG (`assets/icon.png`) that ships in the package.
-- [ ] `validate-manifest.py` passes on the manifest.
+- [ ] `validate-manifest.py` passes on the manifest and `playos asset check . --json` is ok
+      (assets/audio/shaders/locales; locale files follow `assets/locales/<locale>.json` with
+      `en.json` as the baseline — see `playos-tools/docs/assets.md`).
 - [ ] Device build succeeds and `file` reports the musl interpreter.
 - [ ] Desktop build succeeds; the program runs in a window from the project root.
 - [ ] Emulator run exits 0 (if an emulator image is available).
