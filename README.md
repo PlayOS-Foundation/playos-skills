@@ -100,3 +100,7 @@ Fourteen independent repositories: `playos-spec` (source of truth), `playos-init
 The skill and setup scripts are documentation/local tooling: they do not flash devices,
 publish packages, push tags or modify external services. Device flashing, Store publishing
 and VPS/Keycloak changes require explicit user authorization and the operator runbooks.
+
+## License
+
+Licensed under **MIT** — see [`LICENSE`](LICENSE): No third-party code is bundled; see NOTICE.

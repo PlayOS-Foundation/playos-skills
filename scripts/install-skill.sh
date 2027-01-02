@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # install-skill.sh — install the consolidated `playos` skill into an agent skill directory.
 #
 # Usage:

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # check-repo.sh — validate this repository's skill structure, links and portability.
 set -uo pipefail
 

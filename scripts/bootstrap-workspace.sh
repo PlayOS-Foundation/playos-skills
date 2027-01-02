@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: MIT
 # bootstrap-workspace.sh — clone the PlayOS workspace and prepare a fresh Linux server.
 #
 # Default action: clone missing PlayOS repositories into WORKSPACE, create the
